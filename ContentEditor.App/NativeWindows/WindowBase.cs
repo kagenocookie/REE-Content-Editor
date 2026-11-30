@@ -9,6 +9,7 @@ using ContentEditor.App.ImguiHandling;
 using ContentEditor.Core;
 using ContentEditor.Editor;
 using ContentPatcher;
+using ReeLib;
 using Silk.NET.Core;
 using Silk.NET.GLFW;
 using Silk.NET.Input;
@@ -104,11 +105,39 @@ public class WindowBase : IDisposable, IDragDropTarget, IRectWindow
         return false;
     }
 
+    public IEnumerable<THandler> GetSubwindowsByHandler<THandler>() where THandler : IWindowHandler
+    {
+        foreach (var sub in subwindows) {
+            if (sub.Handler is THandler edit) {
+                yield return edit;
+            }
+        }
+    }
+
     public IEnumerable<WindowData> GetSceneEditorWindows(Scene scene)
     {
         foreach (var sub in subwindows) {
             if (sub.Handler is ISceneEditor sce && sce.GetScene() == scene) {
                 yield return sub;
+            }
+        }
+    }
+
+    public IEnumerable<FileEditor> GetFileEditors(KnownFileFormats format)
+    {
+        foreach (var edit in GetSubwindowsByHandler<FileEditor>()) {
+            if (edit.Handle.Format.format == format) {
+                yield return edit;
+            }
+        }
+    }
+
+    public IEnumerable<TFileEditor> GetFileEditors<TFileEditor>(string filepath) where TFileEditor : FileEditor
+    {
+        var resourcePath = PathUtils.RemovePlatformPrefix(PathUtils.GetFilepathWithoutSuffixes(filepath)).ToString();
+        foreach (var edit in GetSubwindowsByHandler<TFileEditor>()) {
+            if (resourcePath.Equals(edit.Handle.ResourcePath, StringComparison.OrdinalIgnoreCase)) {
+                yield return edit;
             }
         }
     }

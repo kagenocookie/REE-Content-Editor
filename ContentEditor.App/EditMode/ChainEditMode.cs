@@ -9,8 +9,6 @@ public class ChainEditMode : EditModeHandler
 {
     public override string DisplayName => $"{AppIcons.SI_FileType_CHAIN} Chain";
 
-    public ChainEditorBase? PrimaryEditor { get; private set; }
-
     private bool Chain2Available => Scene.Workspace.Env.GetFileExtensionsForFormat(KnownFileFormats.Chain2).Any();
 
     private UIContext? filePicker;
