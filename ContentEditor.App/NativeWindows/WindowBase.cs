@@ -408,6 +408,10 @@ public class WindowBase : IDisposable, IDragDropTarget, IRectWindow
             UndoRedo.Redo(this);
         }
         if ((this as EditorWindow)?.Workspace is ContentWorkspace workspace && cfg.Key_Save.Get().IsPressed()) {
+            if (SaveInProgress) {
+                Logger.Warn("Save already in progress");
+                return;
+            }
             SaveInProgress = true;
             Task.Run(() => {
                 try {
