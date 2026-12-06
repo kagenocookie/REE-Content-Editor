@@ -57,6 +57,7 @@ public class MsgFileEditor : FileEditor, IWorkspaceContainer
         if (entry.Name.Contains(filter, caseMatch)) return true;
         var str = entry.Strings[(int)selectedLanguage];
         if (str.Contains(filter, caseMatch)) return true;
+        if (entry.Header.soundId.ToString(System.Globalization.CultureInfo.InvariantCulture).Contains(filter, StringComparison.Ordinal)) return true;
         if (Guid.TryParse(filter, out var guid) && guid == entry.Guid) {
             return true;
         }
@@ -327,7 +328,7 @@ public class MsgFileEditor : FileEditor, IWorkspaceContainer
         ImGui.SameLine();
         ImGui.SetNextItemWidth(Math.Min(400, ImGui.GetContentRegionAvail().X));
         AppImguiHelpers.ClearableInputText("##MessageFilter"u8, $"{AppIcons.SI_GenericMagnifyingGlass} Filter", ref filter, 64);
-        ImguiHelpers.Tooltip("Filter by Name, Message content or GUID"u8);
+        ImguiHelpers.Tooltip("Filter by Name, Message content, Sound ID or GUID"u8);
 
         var size = ImGui.GetContentRegionAvail();
         var msgListHovered = false;
