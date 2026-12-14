@@ -120,6 +120,10 @@ public partial class CommonMeshResource : IResourceFile
 
         public override void PrepareSkeleton(MeshFile mesh)
         {
+            if (mesh.BoneData == null || mesh.BoneData.Bones.Count == 0) {
+                return;
+            }
+
             base.PrepareSkeleton(mesh);
             var skin = model.Skins?.ElementAtOrDefault(0);
             if (skin == null) {
@@ -327,7 +331,7 @@ public partial class CommonMeshResource : IResourceFile
         var scene = context.model;
 
         var meshToGltfJointIndexMap = new Dictionary<(int jointType, int remapIndex), int>();
-        var skin = context.model.Skins.ElementAtOrDefault(0);
+        var skin = context.model.Skins?.ElementAtOrDefault(0);
         if (skin != null && file.BoneData != null) {
             for (int i = 0; i < context.nodes.Count; i++) {
                 var node = context.nodes[i];
