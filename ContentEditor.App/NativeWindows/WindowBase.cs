@@ -136,7 +136,8 @@ public class WindowBase : IDisposable, IDragDropTarget, IRectWindow
     {
         var resourcePath = PathUtils.RemovePlatformPrefix(PathUtils.GetFilepathWithoutSuffixes(filepath)).ToString();
         foreach (var edit in GetSubwindowsByHandler<TFileEditor>()) {
-            if (resourcePath.Equals(edit.Handle.ResourcePath, StringComparison.OrdinalIgnoreCase)) {
+            if (resourcePath.Equals(edit.Handle.ResourcePath, StringComparison.OrdinalIgnoreCase)
+            || filepath.Equals(edit.Handle.Filepath, StringComparison.OrdinalIgnoreCase)) {
                 yield return edit;
             }
         }
