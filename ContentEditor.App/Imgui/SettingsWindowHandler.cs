@@ -378,6 +378,10 @@ public class SettingsWindowHandler : IWindowHandler, IKeepEnabledWhileSaving
         ShowSetting(config.PrettyFieldLabels, Lang.Settings.PrettyFieldLabels);
         ShowSlider(config.AutoExpandFieldsCount, Lang.Settings.AutoExpand, 0, 16);
 
+        ImGui.SeparatorText(Lang.Settings.Section_PakFileBrowser);
+        ShowSlider(config.PakTreeExpandMaxDepth, Lang.Settings.PakTreeExpandMaxDepth, 1, 16);
+        ShowSlider(config.PakTreeExpandMaxDirs, Lang.Settings.PakTreeExpandMaxDirs, 10, 2000);
+
         ImGui.SeparatorText(Lang.Settings.Section_FPS);
         var showFps = config.ShowFps.Get();
         if (ImGui.Checkbox(Lang.Settings.ShowFPS, ref showFps)) {
