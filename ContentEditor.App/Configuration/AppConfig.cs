@@ -861,7 +861,7 @@ public class AppConfig : Singleton<AppConfig>
                             UsePakFilePreviewWindow.value = ReadBool(value);
                             break;
                         case Keys.PakDisplayMode:
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)) PakDisplayModeValue.value = Math.Clamp(parsed, (int)FileDisplayMode.List, (int)FileDisplayMode.Columns);
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)) PakDisplayModeValue.value = Math.Clamp(parsed, (int)FileDisplayMode.List, (int)FileDisplayMode.TreeGrid);
                             break;
                         case Keys.PakTreeExpandMaxDepth:
                             if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)) PakTreeExpandMaxDepth.value = Math.Clamp(parsed, 1, 16);
