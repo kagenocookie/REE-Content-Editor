@@ -52,6 +52,8 @@ public class AppConfig : Singleton<AppConfig>
         public const string UsePakFilePreviewWindow = "use_pak_preview_window";
         public const string UsePakCompactFilePaths = "use_pak_compact_file_paths";
         public const string PakDisplayMode = "pak_display_mode";
+        public const string PakTreeExpandMaxDepth = "pak_tree_expand_max_depth";
+        public const string PakTreeExpandMaxDirs = "pak_tree_expand_max_dirs";
         public const string BundleDisplayMode = "bundle_display_mode";
         public const string MacroDisplayMode = "macro_display_mode";
         public const string ThumbnailCacheFilepath = "thumbnail_cache_path";
@@ -347,6 +349,8 @@ public class AppConfig : Singleton<AppConfig>
     public readonly SettingWrapper<bool> EnableGpuTexCompression = new SettingWrapper<bool>(Keys.EnableGpuTexCompression, _lock, true);
     public readonly SettingWrapper<bool> UsePakFilePreviewWindow = new SettingWrapper<bool>(Keys.UsePakFilePreviewWindow, _lock, true);
     public readonly SettingWrapper<bool> UsePakCompactFilePaths = new SettingWrapper<bool>(Keys.UsePakCompactFilePaths, _lock, true);
+    public readonly SettingWrapper<int> PakTreeExpandMaxDepth = new SettingWrapper<int>(Keys.PakTreeExpandMaxDepth, _lock, 4);
+    public readonly SettingWrapper<int> PakTreeExpandMaxDirs = new SettingWrapper<int>(Keys.PakTreeExpandMaxDirs, _lock, 250);
     public readonly SettingWrapper<bool> UseExperimentalGltfLoader = new SettingWrapper<bool>(Keys.UseExperimentalGltfLoader, _lock, true);
     public readonly SettingWrapper<bool> ShowFps = new SettingWrapper<bool>(Keys.ShowFps, _lock, false);
     public readonly SettingWrapper<bool> LogToFile = new SettingWrapper<bool>(Keys.LogToFile, _lock, true);
@@ -584,6 +588,8 @@ public class AppConfig : Singleton<AppConfig>
             (Keys.UsePakCompactFilePaths, instance.UsePakCompactFilePaths.value.ToString(), null),
             (Keys.UseExperimentalGltfLoader, instance.UseExperimentalGltfLoader.value.ToString(), null),
             (Keys.PakDisplayMode, instance.PakDisplayModeValue.value.ToString(), null),
+            (Keys.PakTreeExpandMaxDepth, instance.PakTreeExpandMaxDepth.value.ToString(), null),
+            (Keys.PakTreeExpandMaxDirs, instance.PakTreeExpandMaxDirs.value.ToString(), null),
             (Keys.BundleDisplayMode, instance.BundleDisplayModeValue.value.ToString(), null),
             (Keys.MacroDisplayMode, instance.MacroDisplayModeValue.value.ToString(), null),
             (Keys.PrettyLabels, instance.PrettyFieldLabels.value.ToString(), null),
@@ -855,7 +861,13 @@ public class AppConfig : Singleton<AppConfig>
                             UsePakFilePreviewWindow.value = ReadBool(value);
                             break;
                         case Keys.PakDisplayMode:
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)) PakDisplayModeValue.value = Math.Clamp(parsed, (int)FileDisplayMode.List, (int)FileDisplayMode.Grid);
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)) PakDisplayModeValue.value = Math.Clamp(parsed, (int)FileDisplayMode.List, (int)FileDisplayMode.Columns);
+                            break;
+                        case Keys.PakTreeExpandMaxDepth:
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)) PakTreeExpandMaxDepth.value = Math.Clamp(parsed, 1, 16);
+                            break;
+                        case Keys.PakTreeExpandMaxDirs:
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)) PakTreeExpandMaxDirs.value = Math.Clamp(parsed, 10, 5000);
                             break;
                         case Keys.BundleDisplayMode:
                             if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed)) BundleDisplayModeValue.value = Math.Clamp(parsed, (int)BundleDisplayMode.Grid, (int)BundleDisplayMode.List);
