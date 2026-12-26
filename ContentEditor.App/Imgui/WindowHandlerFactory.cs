@@ -397,6 +397,8 @@ public static class WindowHandlerFactory
                 return new RawDataEditor<DefFile>(env, file);
             case KnownFileFormats.CollisionFilter:
                 return new CfilEditor(env, file);
+            case KnownFileFormats.JointConstraints:
+                return new JcnsEditor(env, file);
             case KnownFileFormats.CollisionMesh:
                 return new McolEditor(env, file);
             case KnownFileFormats.Terrain:

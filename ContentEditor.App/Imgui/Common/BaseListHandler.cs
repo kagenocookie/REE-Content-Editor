@@ -9,6 +9,7 @@ public class BaseListHandler : IObjectUIHandler
     public bool Filterable { get; set; }
     public bool AllowContextMenu { get; set; } = true;
     public bool AutoExpand { get; set; } = false;
+    protected virtual string? FilterHint => null;
 
     private readonly Type? containerType;
 
@@ -67,7 +68,11 @@ public class BaseListHandler : IObjectUIHandler
         if (show) {
             string? filter = null;
             if (Filterable && list.Count > 0) {
-                ImGui.InputText("Filter", ref context.Filter, 200);
+                if (FilterHint is string hint) {
+                    ImGui.InputTextWithHint("Filter", hint, ref context.Filter, 200);
+                } else {
+                    ImGui.InputText("Filter", ref context.Filter, 200);
+                }
                 ImGui.Spacing();
                 filter = context.Filter;
             }
