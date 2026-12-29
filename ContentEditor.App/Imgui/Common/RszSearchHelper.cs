@@ -241,7 +241,7 @@ public class RszSearchHelper : IObjectUIHandler, IFilterRoot
 
     public bool ShowAdvancedSearchButton()
     {
-        ImguiHelpers.ToggleButton(UiText.FormatLabel($"{AppIcons.SI_Settings}##filter_adv"), ref showSearch, Colors.IconActive);
+        ImguiHelpers.ToggleButton(UiText.FormatLabel($"{AppIcons.SI_Filter}##filter_adv"), ref showSearch, Colors.IconActive);
         ImguiHelpers.Tooltip(UiText.Utf8("Advanced filtering"));
         return showSearch;
     }

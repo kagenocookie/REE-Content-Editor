@@ -31,7 +31,7 @@
 - Git with initialized submodules; .NET 10 SDK.
 - Windows application target: net10.0-windows; .NET 10 Desktop Runtime.
 - Package versions remain in project files; localization introduces no new packages.
-- The upstream merge pins the editor's RE-Engine-Lib submodule to `61f0cceeb81aca706b033f61b924d434a7d69297`; keep this gitlink independent of the newer standalone sibling reference checkout.
+- The upstream merge pins the editor's RE-Engine-Lib submodule to `b207aebb3fd29b5c39096ca69ff5691bc8bdd2f9`; keep this gitlink aligned with the merged upstream commit.
 
 ## For AI Agents
 - Preserve upstream history; origin is the user's cn fork and upstream is the original repository.

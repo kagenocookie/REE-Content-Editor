@@ -57,6 +57,7 @@ public class MsgFileEditor : FileEditor, IWorkspaceContainer
         if (entry.Name.Contains(filter, caseMatch)) return true;
         var str = entry.Strings[(int)selectedLanguage];
         if (str.Contains(filter, caseMatch)) return true;
+        if (entry.Header.soundId.ToString(System.Globalization.CultureInfo.InvariantCulture).Contains(filter, StringComparison.Ordinal)) return true;
         if (Guid.TryParse(filter, out var guid) && guid == entry.Guid) {
             return true;
         }
@@ -276,7 +277,7 @@ public class MsgFileEditor : FileEditor, IWorkspaceContainer
         using (var _ = ImguiHelpers.Disabled(!(selectedRow >= 0 && selectedRow < File.Entries.Count))) {
             ImGui.SameLine();
             if (ImguiHelpers.ButtonMultiColor(AppIcons.SIC_Copy, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary, Colors.IconPrimary])) {
-                var data = new MessageData(File.Entries[selectedRow], Filename, "");
+                var data = new MessageData(File.Entries[selectedRow], Filename, ResourceConfig.Placeholder);
                 EditorWindow.CurrentWindow?.CopyToClipboard(data.ToJson().ToJsonString(), "Entry copied!");
             }
             ImguiHelpers.Tooltip(UiText.Utf8("Copy entry"));
@@ -327,7 +328,7 @@ public class MsgFileEditor : FileEditor, IWorkspaceContainer
         ImGui.SameLine();
         ImGui.SetNextItemWidth(Math.Min(400, ImGui.GetContentRegionAvail().X));
         AppImguiHelpers.ClearableInputText("##MessageFilter"u8, UiText.F($"{AppIcons.SI_GenericMagnifyingGlass} Filter"), ref filter, 64);
-        ImguiHelpers.Tooltip(UiText.Utf8("Filter by Name, Message content or GUID"));
+        ImguiHelpers.Tooltip(UiText.Utf8("Filter by Name, Message content, Sound ID or GUID"));
 
         var size = ImGui.GetContentRegionAvail();
         var msgListHovered = false;
@@ -360,13 +361,13 @@ public class MsgFileEditor : FileEditor, IWorkspaceContainer
                 var entry = item.entry;
                 ImGui.TableNextColumn();
                 var name = entry.Header.entryName;
-                ImGui.Text(name);
+                ImGui.TextUnformatted(name);
                 ImGui.TableNextColumn();
                 var str = entry.Strings[langIndex];
                 {
                     var nl = str.IndexOf('\n');
                     if (nl != -1) str = str.Substring(0, nl).TrimEnd();
-                    ImGui.Text(str);
+                    ImGui.TextUnformatted(str);
                 }
                 if (scrollToSelected && item.index == selectedRow) {
                     ImguiHelpers.ScrollItemIntoView();

@@ -9,6 +9,7 @@ using ContentEditor.App.ImguiHandling;
 using ContentEditor.Core;
 using ContentEditor.Editor;
 using ContentPatcher;
+using ReeLib;
 using Silk.NET.Core;
 using Silk.NET.GLFW;
 using Silk.NET.Input;
@@ -104,11 +105,40 @@ public class WindowBase : IDisposable, IDragDropTarget, IRectWindow
         return false;
     }
 
+    public IEnumerable<THandler> GetSubwindowsByHandler<THandler>() where THandler : IWindowHandler
+    {
+        foreach (var sub in subwindows) {
+            if (sub.Handler is THandler edit) {
+                yield return edit;
+            }
+        }
+    }
+
     public IEnumerable<WindowData> GetSceneEditorWindows(Scene scene)
     {
         foreach (var sub in subwindows) {
             if (sub.Handler is ISceneEditor sce && sce.GetScene() == scene) {
                 yield return sub;
+            }
+        }
+    }
+
+    public IEnumerable<FileEditor> GetFileEditors(KnownFileFormats format)
+    {
+        foreach (var edit in GetSubwindowsByHandler<FileEditor>()) {
+            if (edit.Handle.Format.format == format) {
+                yield return edit;
+            }
+        }
+    }
+
+    public IEnumerable<TFileEditor> GetFileEditors<TFileEditor>(string filepath) where TFileEditor : FileEditor
+    {
+        var resourcePath = PathUtils.RemovePlatformPrefix(PathUtils.GetFilepathWithoutSuffixes(filepath)).ToString();
+        foreach (var edit in GetSubwindowsByHandler<TFileEditor>()) {
+            if (resourcePath.Equals(edit.Handle.ResourcePath, StringComparison.OrdinalIgnoreCase)
+            || filepath.Equals(edit.Handle.Filepath, StringComparison.OrdinalIgnoreCase)) {
+                yield return edit;
             }
         }
     }
@@ -295,45 +325,51 @@ public class WindowBase : IDisposable, IDragDropTarget, IRectWindow
             }
         }
         removeSubwindows.Add(subwindow);
-        var file = (subwindow.Handler as IFileHandleReferenceHolder)?.Handle;
-        if (file != null) {
-            var wnd = EditorWindow.CurrentWindow;
-            if (wnd == null) return;
-            if (!wnd.Workspace.ResourceManager.IsFileOpen(file)) {
-                return;
-            }
-            var isLastEditor = (file.References.Count == 0 || file.References.Count == 1 && file.References[0] == subwindow.Handler);
-            if (!file.Modified && isLastEditor) {
-                var autoClose = AppConfig.Instance.AutoCloseFiles.Get();
-                if (autoClose) {
-                    // last _properly handled_ editor for this file
-                    // this means we're probably be able to safely close it down
-                    wnd.Workspace.ResourceManager.CloseFile(file);
-                    return;
-                }
-            }
-
-            if (AppConfig.Instance.DisableFileCloseWarning || !subwindows.Contains(subwindow)) {
-                // avoid spamming messages for embedded child file windows
-                return;
-            }
-
-            wnd.Overlays.ShowToast(
-                5,
-                isLastEditor ? Lang.General.FileClose_KeptOpenMessage.String : Lang.General.FileClose_MultipleEditorsMessage.String,
-                ("Disable This Warning", () => {
-                    AppConfig.Instance.DisableFileCloseWarning.Set(true);
-                    wnd.Overlays.ShowToast(2f, UiText.T("""
-                        Warning can be re-enabled from settings anytime.
-                        You can still manually force close files from the menu.
-                        """));
-                }),
-                ("Close File", () => {
-                    wnd.Workspace.ResourceManager.CloseFile(file);
-                })
-            );
-        }
     }
+
+    private void HandleFileWindowClose(WindowData subwindow, bool wasMainWindow)
+    {
+        var file = (subwindow.Handler as IFileHandleReferenceHolder)?.Handle;
+        if (file == null) return;
+
+        var wnd = subwindow.ParentWindow as EditorWindow ?? EditorWindow.CurrentWindow;
+        if (wnd?.Workspace == null) return;
+        if (!wnd.Workspace.ResourceManager.IsFileOpen(file)) {
+            return;
+        }
+
+        var isLastEditor = (file.References.Count == 0 || file.References.Count == 1 && file.References[0] == subwindow.Handler);
+        if (!file.Modified && isLastEditor) {
+            var autoClose = AppConfig.Instance.AutoCloseFiles.Get();
+            if (autoClose) {
+                // last _properly handled_ editor for this file
+                // this means we're probably be able to safely close it down
+                wnd.Workspace.ResourceManager.CloseFile(file);
+                return;
+            }
+        }
+
+        if (AppConfig.Instance.DisableFileCloseWarning || !wasMainWindow) {
+            // avoid spamming messages for embedded child file windows
+            return;
+        }
+
+        wnd.Overlays.ShowToast(
+            5,
+            isLastEditor ? Lang.General.FileClose_KeptOpenMessage.String : Lang.General.FileClose_MultipleEditorsMessage.String,
+            ("Disable This Warning", () => {
+                AppConfig.Instance.DisableFileCloseWarning.Set(true);
+                wnd.Overlays.ShowToast(2f, UiText.T("""
+                    Warning can be re-enabled from settings anytime.
+                    You can still manually force close files from the menu.
+                    """));
+            }),
+            ("Close File", () => {
+                wnd.Workspace.ResourceManager.CloseFile(file);
+            })
+        );
+    }
+
     private void CloseHomeIfOpen()
     {
         var home = subwindows.FirstOrDefault(w => w.Handler is HomeWindow);
@@ -373,12 +409,19 @@ public class WindowBase : IDisposable, IDragDropTarget, IRectWindow
             UndoRedo.Redo(this);
         }
         if ((this as EditorWindow)?.Workspace is ContentWorkspace workspace && cfg.Key_Save.Get().IsPressed()) {
+            if (SaveInProgress) {
+                Logger.Warn("Save already in progress");
+                return;
+            }
             SaveInProgress = true;
             Task.Run(() => {
                 try {
                     int count = workspace.SaveModifiedFiles(this);
                     if (count > 0) {
                         Overlays.ShowTooltip(UiText.F($"Saved {count} files!"), 1);
+                    }
+                    foreach (var entityEditor in subwindows.Where(sw => sw.Handler is EntitiesWindow)) {
+                        entityEditor.Context.Save();
                     }
                 } finally {
                     SaveInProgress = false;
@@ -620,7 +663,11 @@ public class WindowBase : IDisposable, IDragDropTarget, IRectWindow
     {
         for (int i = 0; i < removeSubwindows.Count; i++) {
             var close = removeSubwindows[i];
-            if (subwindows.Remove(close) || close.ParentWindow != null && subwindows.Any(s => s.Subwindows?.ContainsValue(close) == true)) {
+            var isMain = subwindows.Remove(close);
+            if (isMain || close.ParentWindow != null && subwindows.Any(s => s.Subwindows?.ContainsValue(close) == true)) {
+                // ensure any nested contexts get disposed
+                close.Context.ClearChildren();
+                HandleFileWindowClose(close, isMain);
                 (close.Handler as IDisposable)?.Dispose();
                 close.Context.Get<WindowData>().Handler?.OnClosed();
             }

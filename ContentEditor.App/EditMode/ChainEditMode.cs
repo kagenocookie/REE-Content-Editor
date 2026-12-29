@@ -1,8 +1,6 @@
 using ContentEditor.App.ImguiHandling;
 using ContentEditor.App.ImguiHandling.Chain;
-using ContentEditor.App.Windowing;
 using ContentEditor.Core;
-using ContentPatcher;
 using ReeLib;
 
 namespace ContentEditor.App;
@@ -10,8 +8,6 @@ namespace ContentEditor.App;
 public class ChainEditMode : EditModeHandler
 {
     public override string DisplayName => $"{AppIcons.SI_FileType_CHAIN} Chain";
-
-    public ChainEditorBase? PrimaryEditor { get; private set; }
 
     private bool Chain2Available => Scene.Workspace.Env.GetFileExtensionsForFormat(KnownFileFormats.Chain2).Any();
 
@@ -25,32 +21,6 @@ public class ChainEditMode : EditModeHandler
         if (previous is RequestSetColliderComponent prst) {
             prst.activeGroup = null;
             prst.SetOverrideFile(null);
-        }
-    }
-
-    public void OpenEditor(string filepath)
-    {
-        if (!(Target is RequestSetColliderComponent component)) {
-            return;
-        }
-        if (Scene.Workspace.ResourceManager.TryGetOrLoadFile(filepath, out var file)) {
-            OpenEditor(file);
-        }
-    }
-
-    public void OpenEditor(FileHandle file)
-    {
-        if (!(Target is Chain component)) {
-            return;
-        }
-        if (file.Format.format == KnownFileFormats.Chain) {
-            EditorWindow.CurrentWindow!.AddSubwindow(PrimaryEditor = new ChainEditor(Scene.Workspace, file, component));
-        } else if (file.Format.format == KnownFileFormats.Chain2) {
-            EditorWindow.CurrentWindow!.AddSubwindow(PrimaryEditor = new Chain2Editor(Scene.Workspace, file, component));
-        } else if (file.Format.format == KnownFileFormats.CollisionShapePreset) {
-            EditorWindow.CurrentWindow!.AddSubwindow(new ClspEditor(Scene.Workspace, file, component));
-        } else {
-            return;
         }
     }
 
@@ -113,23 +83,6 @@ public class ChainEditMode : EditModeHandler
         ImGui.SameLine();
         if (ImguiHelpers.ButtonMultiColor(AppIcons.SIC_FileType_CLSPNew, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary], null, "New CLSP")) {
             filePath = Scene.Workspace.ResourceManager.CreateNewFile(KnownFileFormats.CollisionShapePreset)!.Filepath;
-        }
-
-        if (Scene.Workspace.ResourceManager.TryGetOrLoadFile(filePath, out var file)) {
-            if (ImGui.Button(UiText.Label("Open Chain"))) {
-                OpenEditor(file);
-            }
-        } else if (!string.IsNullOrEmpty(filePath)) {
-            ImGuiT.TextColored(Colors.Warning, "Chain file not found");
-        }
-
-        if (Scene.Workspace.ResourceManager.TryGetOrLoadFile(clspPath, out var file2)) {
-            if (file != null) ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Open CLSP"))) {
-                OpenEditor(file2);
-            }
-        } else if (!string.IsNullOrEmpty(clspPath)) {
-            ImGuiT.TextColored(Colors.Warning, "Chain file not found");
         }
     }
 

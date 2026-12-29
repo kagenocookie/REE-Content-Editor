@@ -18,9 +18,16 @@ public static class UIContextExtensions
 
     public static FileEditor? GetEditor(this UIContext context) => GetEditor<FileEditor>(context);
 
-    public static FileEditor? GetEditor<T>(this UIContext context) where T : FileEditor
+    public static T? GetEditor<T>(this UIContext context) where T : FileEditor
     {
-        return context.FindHandlerInParents<T>();
+        if (context.TryCast<WindowData>(out var wnd) && wnd.Handler is T tt) {
+            return tt;
+        }
+        if (context.uiHandler is T tt2) {
+            return tt2;
+        }
+
+        return context.parent?.GetEditor<T>();
     }
 
     public static IRectWindow? GetWindow(this UIContext context)
@@ -48,16 +55,23 @@ public static class UIContextExtensions
         return parent?.target as ResourceEntity;
     }
 
-    public static bool CreateEntityResource<TResourceType>(this UIContext context, ContentWorkspace workspace, EntityField field) where TResourceType : IContentResource
+    public static EntityField? GetEntityField(this UIContext context)
     {
-        var entity = context.GetOwnerEntity();
-        if (entity == null) {
-            Logger.Error("Could not find parent entity");
-            return false;
+        var entity = context.EntityParams?.Entity ?? context.GetOwnerEntity();
+        var field = context.EntityParams?.EntityField;
+        if (entity == null || field == null) {
+            return null;
         }
-        var newInstance = workspace.ResourceManager.CreateEntityResource<TResourceType>(entity, field, ResourceState.Active);
-        context.Set(newInstance);
-        context.children.Clear();
-        return true;
+        return (entity as ResourceEntity)?.Config.GetField(field);
+    }
+
+    public static T? GetEntityField<T>(this UIContext context) where T : EntityFieldValueHandler
+    {
+        var entity = context.EntityParams?.Entity ?? context.GetOwnerEntity();
+        var field = context.EntityParams?.EntityField;
+        if (entity == null || field == null) {
+            return null;
+        }
+        return (entity as ResourceEntity)?.Config.GetField(field)?.ValueHandler as T;
     }
 }

@@ -22,6 +22,7 @@ public class ListFileGeneratorTask(ContentWorkspace workspace) : IBackgroundTask
     public bool LatestPAKsOnly { get; set; }
     public FileListGenerator.ScanFlags? Flags { get; set; }
     public bool IncludeOtherGameLists { get; set; }
+    public string[] AdditionalLists { get; set; } = [];
     public Dictionary<KnownFileFormats, int> VersionOverrides { get; set; } = new();
 
     public Task Execute(CancellationToken token = default)
@@ -49,6 +50,9 @@ public class ListFileGeneratorTask(ContentWorkspace workspace) : IBackgroundTask
                 .Where(ff => ff != null)
                 .ToArray() ?? [];
         }
+        if (AdditionalLists.Length > 0) {
+            generator.ReferenceListFiles = generator.ReferenceListFiles.Concat(AdditionalLists).Distinct().ToArray();
+        }
         if (VersionOverrides.Count > 0) {
             generator.FormatVersionOverrides = VersionOverrides;
         }
@@ -72,6 +76,8 @@ public class ListFileGeneratorTaskWindow : BaseWindowHandler
     private List<(KnownFileFormats, int)> formatOverrides = new();
     private KnownFileFormats _pendingFormat;
     private string formatFilter = "";
+    public List<string> additionalLists = new();
+    private string additonalListInput = "";
 
     public override void OnIMGUI()
     {
@@ -86,53 +92,74 @@ public class ListFileGeneratorTaskWindow : BaseWindowHandler
             context.options |= UIOptions.DisableUndoRedo;
         }
         context.ShowChildrenUI();
-        if (ImGui.TreeNode(UiText.Label("File format version overrides"))) {
-            for (int i = 0; i < formatOverrides.Count; i++) {
-                (KnownFileFormats fmt, int version) = formatOverrides[i];
-                ImGui.PushID((int)fmt);
-                if (ImGui.Button($"{AppIcons.SI_GenericClose}")) {
-                    formatOverrides.RemoveAt(i--);
-                    ImGui.PopID();
-                    continue;
-                }
-
-                ImGui.SameLine();
-                ImGui.Text(fmt.ToString());
-                ImGui.SameLine();
-                var autoguess = version == -1;
-                if (version == -1) {
-                    if (ImGui.Checkbox(UiText.LabelUtf8("Force auto-detect"), ref autoguess)) {
-                        formatOverrides[i] = (fmt, 0);
-                    }
-                } else {
-                    if (ImGui.Checkbox(UiText.LabelUtf8("Force auto-detect"), ref autoguess)) {
-                        formatOverrides[i] = (fmt, -1);
-                    }
-                    if (ImGui.InputInt(UiText.LabelUtf8("Version Override"), ref version)) {
-                        formatOverrides[i] = (fmt, version);
-                    }
-                }
+        int i = 0;
+        ImGuiT.SeparatorText("File format version overrides");
+        for (i = 0; i < formatOverrides.Count; i++) {
+            (KnownFileFormats fmt, int version) = formatOverrides[i];
+            ImGui.PushID((int)fmt);
+            if (ImGui.Button($"{AppIcons.SI_GenericClose}")) {
+                formatOverrides.RemoveAt(i--);
                 ImGui.PopID();
+                continue;
             }
-            ImGui.Separator();
-            ImguiHelpers.FilterableCSharpEnumCombo(UiText.LabelUtf8("New override format"), ref _pendingFormat, ref formatFilter);
-            if (_pendingFormat != KnownFileFormats.Unknown && !formatOverrides.Any(fo => fo.Item1 == _pendingFormat)) {
-                if (ImGui.Button(UiText.Label("Add"))) {
-                    var exts = workspace.Env.GetFileExtensionsForFormat(_pendingFormat);
-                    if (exts.Any() && workspace.Env.TryGetFileExtensionVersion(exts.First(), out var curv)) {
-                        formatOverrides.Add((_pendingFormat, curv));
-                    } else {
-                        formatOverrides.Add((_pendingFormat, -1));
-                    }
+
+            ImGui.SameLine();
+            ImGui.Text(fmt.ToString());
+            ImGui.SameLine();
+            var autoguess = version == -1;
+            if (version == -1) {
+                if (ImGui.Checkbox(UiText.LabelUtf8("Force auto-detect"), ref autoguess)) {
+                    formatOverrides[i] = (fmt, 0);
+                }
+            } else {
+                if (ImGui.Checkbox(UiText.LabelUtf8("Force auto-detect"), ref autoguess)) {
+                    formatOverrides[i] = (fmt, -1);
+                }
+                if (ImGui.InputInt(UiText.LabelUtf8("Version Override"), ref version)) {
+                    formatOverrides[i] = (fmt, version);
                 }
             }
-            ImGui.TreePop();
+            ImGui.PopID();
         }
+        ImGui.Separator();
+        ImguiHelpers.FilterableCSharpEnumCombo(UiText.LabelUtf8("New override format"), ref _pendingFormat, ref formatFilter);
+        if (_pendingFormat != KnownFileFormats.Unknown && !formatOverrides.Any(fo => fo.Item1 == _pendingFormat)) {
+            if (ImGui.Button(UiText.Label("Add"))) {
+                var exts = workspace.Env.GetFileExtensionsForFormat(_pendingFormat);
+                if (exts.Any() && workspace.Env.TryGetFileExtensionVersion(exts.First(), out var curv)) {
+                    formatOverrides.Add((_pendingFormat, curv));
+                } else {
+                    formatOverrides.Add((_pendingFormat, -1));
+                }
+            }
+        }
+        ImGuiT.SeparatorText("Additional list files");
+        foreach (var list in additionalLists) {
+            ImGui.PushID(i++);
+            if (ImGui.Button($"{AppIcons.SI_GenericDelete}")) {
+                additionalLists.Remove(list);
+                ImGui.PopID();
+                break;
+            }
+            ImGui.SameLine();
+            ImGui.Text(list);
+            ImGui.PopID();
+        }
+        if (ImGui.Button($"{AppIcons.SI_GenericAdd}") && !string.IsNullOrEmpty(additonalListInput)) {
+            if (!additionalLists.Contains(additonalListInput)) {
+                additionalLists.Add(additonalListInput);
+                additonalListInput = "";
+            }
+        }
+        ImGui.SameLine();
+        AppImguiHelpers.InputFilepath(UiText.LabelUtf8("Add file"), ref additonalListInput);
+        ImGui.Separator();
         if (ImGui.Button(UiText.Label("Generate"))) {
             MainLoop.Instance.BackgroundTasks.Queue(new ListFileGeneratorTask(workspace) {
                 Flags = options,
                 IncludeOtherGameLists = includeOtherGameLists,
                 LatestPAKsOnly = latestPAKsOnly,
+                AdditionalLists = additionalLists.ToArray(),
                 VersionOverrides = formatOverrides.ToDictionary(kv => kv.Item1, kv => kv.Item2),
             });
             EditorWindow.CurrentWindow?.CloseSubwindow(this);

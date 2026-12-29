@@ -143,9 +143,9 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
     private static ListFileWrapper? LocalizeListFile(ContentWorkspace workspace)
     {
         var list = workspace.Env.ListFile;
-        if (list == null || workspace.CurrentBundle?.HasResources != true) return list;
+        if (list == null || workspace.CurrentBundle?.HasFiles != true) return list;
 
-        return new ListFileWrapper(list.Files.Concat(workspace.CurrentBundle.Resources.Select(v => workspace.Env.PrependBasePath(v.Target))), workspace.Platform, true);
+        return new ListFileWrapper(list.Files.Concat(workspace.CurrentBundle.Files.Select(v => workspace.Env.PrependBasePath(v.Target))), workspace.Platform, true);
     }
     public void OnIMGUI()
     {
@@ -238,7 +238,7 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
         }
         ImguiHelpers.Tooltip(UiText.Utf8("Toggle Compact File Paths"));
         ImGui.SameLine();
-        if (contentWorkspace.CurrentBundle?.HasResources == true) {
+        if (contentWorkspace.CurrentBundle?.HasFiles == true) {
             var resetCache = ImguiHelpers.ToggleButton($"{AppIcons.SI_FileType_PAK}", ref includeBasegameFiles, Colors.IconActive);
             ImguiHelpers.Tooltip(UiText.Utf8("Show base game files"));
             ImGui.SameLine();
@@ -823,12 +823,12 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
     {
         ImGui.SetNextWindowSize(new Vector2(300 * UI.UIScale, 0));
         if (ImGui.BeginPopupContextItem()) {
-            if (ImguiHelpers.ContextMenuItem("##CopyPath", AppIcons.SI_FileCopyPath, UiText.T("Copy Path"), Colors.IconPrimary)) {
+            if (ImguiHelpers.SelectableItem("##CopyPath", AppIcons.SI_FileCopyPath, UiText.T("Copy Path"), Colors.IconPrimary)) {
                 EditorWindow.CurrentWindow?.CopyToClipboard(file);
             }
             var isFolder = !Path.HasExtension(file);
             if (!isFolder) {
-                if (ImguiHelpers.ContextMenuItem("##ExtractFile", AppIcons.SIC_FileExtractTo, Lang.PakBrowser.ExtractFile.String, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary])) {
+                if (ImguiHelpers.SelectableItemMultiColor("##ExtractFile", AppIcons.SIC_FileExtractTo, Lang.PakBrowser.ExtractFile.String, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary])) {
                     PlatformUtils.ShowSaveFileDialog((savePath) => {
                         var stream = file.StartsWith(PakReader.UnknownFilePathPrefix.AsSpan()[..^1]) ? reader!.GetUnknownFile(file) : reader!.GetFile(file);
                         if (stream == null) {
@@ -842,7 +842,7 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
                     ImGui.CloseCurrentPopup();
                 }
             }
-            if (ImguiHelpers.ContextMenuItem("##Extract", AppIcons.SIC_FileExtractTo, isFolder ? Lang.PakBrowser.ExtractFolder.String : Lang.PakBrowser.ExtractFileKeepPaths.String, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary])) {
+            if (ImguiHelpers.SelectableItemMultiColor("##Extract", AppIcons.SIC_FileExtractTo, isFolder ? Lang.PakBrowser.ExtractFolder.String : Lang.PakBrowser.ExtractFileKeepPaths.String, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary])) {
                 // show folder unpack dialog instead
                 PlatformUtils.ShowFolderDialog((output) => {
                     ExtractList(file, output);
@@ -850,23 +850,23 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
                 ImGui.CloseCurrentPopup();
             }
             if (isBookmarked) {
-                if (ImguiHelpers.ContextMenuItem("##RemoveBookmark", AppIcons.SIC_BookmarkRemove, UiText.T("Remove from Bookmarks"), [Colors.IconPrimary, Colors.IconTertiary])) {
+                if (ImguiHelpers.SelectableItemMultiColor("##RemoveBookmark", AppIcons.SIC_BookmarkRemove, UiText.T("Remove from Bookmarks"), [Colors.IconPrimary, Colors.IconTertiary])) {
                     _bookmarks.User.RemoveBookmark(Workspace.Config.Game.name, file);
                 }
             } else {
-                if (ImguiHelpers.ContextMenuItem("##AddBookmark", AppIcons.SIC_BookmarkAdd, UiText.T("Add to Bookmarks"), [Colors.IconPrimary, Colors.IconSecondary])) {
+                if (ImguiHelpers.SelectableItemMultiColor("##AddBookmark", AppIcons.SIC_BookmarkAdd, UiText.T("Add to Bookmarks"), [Colors.IconPrimary, Colors.IconSecondary])) {
                     _bookmarks.User.AddBookmark(Workspace.Config.Game.name, file);
                 }
             }
             if (Path.HasExtension(file) && contentWorkspace.CurrentBundle != null) {
-                if (ImguiHelpers.ContextMenuItem("##SaveToBundle", AppIcons.SIC_BundleSaveTo, Lang.Buttons.SaveToBundle, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary, Colors.IconPrimary])) {
+                if (ImguiHelpers.SelectableItemMultiColor("##SaveToBundle", AppIcons.SIC_BundleSaveTo, Lang.Buttons.SaveToBundle, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary, Colors.IconPrimary])) {
                     var handle = contentWorkspace.ResourceManager.GetFileHandle(file);
                     if (handle != null) {
                         ResourcePathPicker.SaveFileToBundle(contentWorkspace, handle, (savePath, localPath, nativePath) => handle.Save(contentWorkspace, savePath), closeFile: true);
                     }
                 }
 
-                if (ImguiHelpers.ContextMenuItem("##SaveToBundleNew", AppIcons.SIC_BundleSaveAsNew, Lang.Buttons.SaveToBundleNewFile, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary, Colors.IconPrimary])) {
+                if (ImguiHelpers.SelectableItemMultiColor("##SaveToBundleNew", AppIcons.SIC_BundleSaveAsNew, Lang.Buttons.SaveToBundleNewFile, [Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconPrimary, Colors.IconSecondary, Colors.IconPrimary])) {
                     var handle = contentWorkspace.ResourceManager.GetFileHandle(file);
                     if (handle != null) {
                         ResourcePathPicker.SaveFileToBundle(contentWorkspace, handle, (savePath, localPath, nativePath) => handle.Save(contentWorkspace, savePath), closeFile: true, useNewTargetPath: true);
@@ -874,7 +874,7 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
                 }
             }
             if (Path.HasExtension(file)) {
-                if (ImguiHelpers.ContextMenuItem("##JumpToContainingFolder", AppIcons.SIC_FolderContain, UiText.T("Jump to Containing Folder"), [Colors.IconPrimary, Colors.IconSecondary])) {
+                if (ImguiHelpers.SelectableItemMultiColor("##JumpToContainingFolder", AppIcons.SIC_FolderContain, UiText.T("Jump to Containing Folder"), [Colors.IconPrimary, Colors.IconSecondary])) {
                     string currFolder = Path.GetDirectoryName(file)!;
                     _currentDir = PathUtils.NormalizeFilepath(currFolder);
                 }
@@ -896,7 +896,7 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
     }
     private bool IsFileOrFolderInBundle(string path)
     {
-        if (contentWorkspace.CurrentBundle?.HasResources != true) return false;
+        if (contentWorkspace.CurrentBundle?.HasFiles != true) return false;
 
         path = Workspace.RemoveBasePath(path).ToString();
 
@@ -904,7 +904,7 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
             return contentWorkspace.CurrentBundle.ContainsResource(path);
         }
 
-        foreach (var p in contentWorkspace.CurrentBundle.Resources) {
+        foreach (var p in contentWorkspace.CurrentBundle.Files) {
             if (p.Target.StartsWith(path, StringComparison.OrdinalIgnoreCase)) return true;
         }
         return false;

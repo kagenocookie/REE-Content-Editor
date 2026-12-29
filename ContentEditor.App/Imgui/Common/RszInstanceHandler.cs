@@ -8,7 +8,6 @@ using ContentEditor.App.Windowing;
 using ContentEditor.Core;
 using ContentPatcher;
 using ReeLib;
-using ReeLib.Common;
 using ReeLib.Il2cpp;
 using ReeLib.via;
 
@@ -25,6 +24,9 @@ public class RszInstanceHandler : Singleton<RszInstanceHandler>, IObjectUIHandle
         }
         if (showLabel) ImguiHelpers.TextSuffix(context.label, context.annotation ??= instance.RszClass.name);
 
+        if (context.children.Count == 0) {
+            WindowHandlerFactory.SetupRSZInstanceHandler(context);
+        }
         if (context.children.Count >= 10) {
             ImGui.Spacing();
             ImGui.SetNextItemWidth(Math.Min(200, ImGui.CalcItemWidth() - 16));
@@ -242,7 +244,7 @@ public class RszClassnamePickerHandler(string? baseClass = null, string label = 
                         if (cls == null) {
                             Logger.Error("Invalid classname " + classInput);
                         } else {
-                            var newInstance = RszInstance.CreateInstance(ws!.Env.RszParser, cls);
+                            var newInstance = ws.CreateRszInstance(cls);
                             if (instance != null) newInstance.CopyCommonValueFieldsFrom(instance);
                             UndoRedo.RecordSet(context, newInstance, postChangeAction: (ctx) => {
                                 ctx.ClearChildren();
@@ -289,7 +291,7 @@ public class RszListInstanceHandler : ListHandlerTyped<RszInstance>
         if (cls == null) {
             return null;
         } else {
-            return RszInstance.CreateInstance(ws.Env.RszParser, cls);
+            return ws.CreateRszInstance(cls);
         }
     }
 
@@ -301,7 +303,7 @@ public class RszListInstanceHandler : ListHandlerTyped<RszInstance>
     }
 }
 
-public class SwappableRszInstanceHandler(string? baseClass = null, bool referenceOnly = false, string instanceLabel = "Instance") : IObjectUIHandler
+public class SwappableRszInstanceHandler(string? baseClass = null, bool referenceOnly = false, string instanceLabel = "Instance", bool allowNull = false, RSZFile[]? rszSourceOverride = null) : IObjectUIHandler
 {
     private static readonly RszInstanceHandler inner = new();
     private string[]? classOptions;
@@ -321,6 +323,15 @@ public class SwappableRszInstanceHandler(string? baseClass = null, bool referenc
             }
         }
 
+        if (allowNull && instance != null) {
+            using var pfx = ImguiHelpers.InlinePrefix();
+            if (ImGui.Button($"{AppIcons.SI_GenericClose}")) {
+                UndoRedo.RecordSet<RszInstance?>(context, null);
+                UndoRedo.AttachCallbackToLastAction(UndoRedo.CallbackType.Both, () => context.InputClassname = "");
+                instance = null;
+            }
+        }
+
         if (classOptions != null && classOptions.Length > 1) {
             if (string.IsNullOrEmpty(context.InputClassname)) {
                 context.InputClassname = instance?.RszClass.name ?? string.Empty;
@@ -334,7 +345,7 @@ public class SwappableRszInstanceHandler(string? baseClass = null, bool referenc
                     if (cls == null) {
                         Logger.Error("Invalid classname " + classInput);
                     } else {
-                        var newInstance = RszInstance.CreateInstance(ws!.Env.RszParser, cls);
+                        var newInstance = ws.CreateRszInstance(cls);
                         UndoRedo.RecordSet(context, newInstance, postChangeAction: (ctx) => {
                             ctx.ClearChildren();
                             WindowHandlerFactory.SetupRSZInstanceHandler(ctx);
@@ -349,13 +360,13 @@ public class SwappableRszInstanceHandler(string? baseClass = null, bool referenc
             }
         }
 
-        var rsz = context.FindHandlerInParents<IRSZFileEditor>()?.GetRSZFile();
-        if (rsz != null) {
+        var rszList = rszSourceOverride ?? context.FindHandlerInParents<IRSZFileEditor>()?.GetRSZFiles();
+        if (rszList?.Any() == true) {
             RszInstance[] otherInstanceOptions;
             if (classOptionsSet != null) {
-                otherInstanceOptions = rsz.InstanceList.Where(cls => classOptionsSet.Contains(cls.RszClass.name)).Take(500).ToArray();
+                otherInstanceOptions = rszList.SelectMany(rsz => rsz.InstanceList.Where(cls => classOptionsSet.Contains(cls.RszClass.name))).ToArray();
             } else {
-                otherInstanceOptions = rsz.InstanceList.Take(500).ToArray();
+                otherInstanceOptions = rszList.SelectMany(rsz => rsz.InstanceList).ToArray();
             }
             var labels = otherInstanceOptions.Select((inst, i) => $"{i+1}. {inst.GetString()}").ToArray();
 
@@ -428,7 +439,7 @@ public class InstancePickerHandler<T>(bool allowNull, Func<UIContext, bool, IEnu
 
 public class NestedRszInstanceHandler : IObjectUIHandler
 {
-    public bool ForceDefaultClose { get; set; }
+    public bool? ForceAutoExpand { get; set; }
     private bool _wasInit = false;
     private readonly string? classname;
 
@@ -464,7 +475,7 @@ public class NestedRszInstanceHandler : IObjectUIHandler
                 if (cls == null) {
                     Logger.Error("Class not found");
                 } else {
-                    UndoRedo.RecordSet(context, RszInstance.CreateInstance(ws.Env.RszParser, cls));
+                    UndoRedo.RecordSet(context, ws.CreateRszInstance(cls));
                 }
             }
             ImGui.PopID();
@@ -479,7 +490,7 @@ public class NestedRszInstanceHandler : IObjectUIHandler
             // no point in showing it in the UI - at least until we add subclass selection
             return;
         }
-        if (!ForceDefaultClose && instance.Fields.Length <= AppConfig.Instance.AutoExpandFieldsCount) {
+        if (ForceAutoExpand == true || ForceAutoExpand == null && instance.Fields.Length <= AppConfig.Instance.AutoExpandFieldsCount) {
             ImGui.SetNextItemOpen(true, ImGuiCond.FirstUseEver);
         }
         var show = ShowTree(context, instance);
@@ -540,8 +551,15 @@ public class ArrayRSZHandler : BaseListHandler
     {
         var ctx = WindowHandlerFactory.CreateListElementContext(context, elementIndex);
         WindowHandlerFactory.CreateRSZFieldElementHandler(ctx, _field);
-        if (list.Count > 300 && ctx.uiHandler is NestedRszInstanceHandler lazy) {
-            lazy.ForceDefaultClose = true;
+        if (ctx.uiHandler is NestedRszInstanceHandler lazy) {
+            if (list.Count > 300) {
+                lazy.ForceAutoExpand = false;
+            } else {
+                var ccfg = context.GetWorkspace()?.Config.GetClassConfig(ctx.Get<RszInstance>().RszClass.name);
+                if (ccfg != null && ccfg.ForceAutoExpand != null) {
+                    lazy.ForceAutoExpand = ccfg.ForceAutoExpand.Value;
+                }
+            }
         }
         return ctx;
     }
@@ -561,14 +579,20 @@ public class ArrayRSZHandler : BaseListHandler
         if (_field.type is RszFieldType.Resource or RszFieldType.String) {
             return "";
         }
-        var env = context.GetWorkspace();
-        if (env == null) return null;
+        var ws = context.GetWorkspace();
+        if (ws == null) return null;
         string? classname = GetElementClassnameType(context);
         if (classname == null) {
             Logger.Error("Could not determine array element type");
             return null;
         }
-        return RszInstance.CreateArrayItem(env.Env.RszParser, _field, classname, env.Env.UsesEmbeddedUserdataAny);
+        if (_field.type is RszFieldType.Object or RszFieldType.Struct) {
+            var cls = ws.Env.RszParser.GetRSZClass(classname);
+            if (cls != null) {
+                return ws.CreateRszInstance(cls);
+            }
+        }
+        return RszInstance.CreateArrayItem(ws.Env.RszParser, _field, classname, ws.Env.UsesEmbeddedUserdataAny);
     }
 }
 
@@ -607,6 +631,7 @@ public class RszEnumFieldHandler : IObjectUIHandler
     public RszEnumFieldHandler(EnumDescriptor enumDescriptor)
     {
         this.EnumDescriptor = enumDescriptor;
+        BackingConvertType = enumDescriptor.BackingType;
     }
 
     private struct RszEnumSource : IEnumDataSource
@@ -618,15 +643,15 @@ public class RszEnumFieldHandler : IObjectUIHandler
 
     public unsafe void OnIMGUI(UIContext context)
     {
-        var selected = context.GetRaw();
+        var selected = context.GetRaw()!;
         if (BackingConvertType != null) selected = Convert.ChangeType(selected, EnumDescriptor.BackingType);
         if (!context.HasBoolState) {
-            var isMatchedValue = !string.IsNullOrEmpty(EnumDescriptor.GetLabel(selected!));
+            var isMatchedValue = !string.IsNullOrEmpty(EnumDescriptor.GetLabel(selected));
             context.StateBool = !isMatchedValue;
         }
         var useCustomValueInput = context.StateBool;
         ImGui.PushID(context.label);
-        var w = ImGui.CalcItemWidth();
+        var pfx = ImguiHelpers.InlinePrefix();
         ImGui.SetNextItemWidth(UI.FontSize);
         if (ImguiHelpers.ToggleButton(useCustomValueInput ? $"{AppIcons.SI_InspectorCustomValue}" : $"{AppIcons.SI_InspectorEnum}", ref useCustomValueInput, useCustomValueInput ? Colors.IconActive : null)) {
             context.StateBool = useCustomValueInput;
@@ -635,11 +660,11 @@ public class RszEnumFieldHandler : IObjectUIHandler
             UndoRedo.RecordCallback(null, () => context.StateBool = useCustomValueInput, () => context.StateBool = !useCustomValueInput);
         }
         ImguiHelpers.Tooltip(UiText.Utf8("Use Custom Value Input"));
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(w - UI.FontSize);
-        var valueType = selected!.GetType();
+        pfx.Dispose();
+
+        var valueType = selected.GetType();
         if (useCustomValueInput) {
-            NumericFieldHandler<int>.GetHandlerForType(valueType).OnIMGUI(context);
+            NumericFieldHandler<int>.GetHandlerForType(BackingConvertType ?? valueType).OnIMGUI(context);
         } else {
             var enumsrc = new RszEnumSource { descriptor = EnumDescriptor };
             if (ImguiHelpers.FilterableEnumCombo(context.label, enumsrc, ref selected, ref context.Filter)) {
@@ -665,6 +690,8 @@ public class FlagsEnumFieldHandler : IObjectUIHandler
         if (type == typeof(uint)) return ImGuiDataType.U32;
         if (type == typeof(long)) return ImGuiDataType.S64;
         if (type == typeof(ulong)) return ImGuiDataType.U64;
+        if (type == typeof(sbyte)) return ImGuiDataType.S8;
+        if (type == typeof(byte)) return ImGuiDataType.U8;
         throw new NotImplementedException($"Unsupported flag enum backing type {type}");
     }
 
@@ -845,7 +872,7 @@ public class SizeFieldHandler : Singleton<SizeFieldHandler>, IObjectUIHandler
     }
 }
 
-public class UserDataReferenceHandler : Singleton<UserDataReferenceHandler>, IObjectUIHandler
+public class UserDataReferenceHandler : IObjectUIHandler
 {
     private string? baseClassname;
 
@@ -862,122 +889,23 @@ public class UserDataReferenceHandler : Singleton<UserDataReferenceHandler>, IOb
     {
         var instance = context.Get<RszInstance>();
         var ws = context.GetWorkspace();
-        if (instance.RSZUserData == null || ws == null) {
-            if (instance.RszClass.crc == 0) {
-                if (ws != null && !string.IsNullOrEmpty(baseClassname)) {
-                    var subtypes = ws.Env.TypeCache.GetSubclasses(baseClassname).ToArray();
-                    if (subtypes.Length == 0) {
-                        ImGui.Text(context.label + UiText.T(": NULL (unable to create new instance)"));
-                        return;
-                    }
-                    if (ws.Env.UsesEmbeddedUserdataAny) {
-                        // TODO recheck re7 userdata
-                        ImGui.PushID(context.label);
-                        ImguiHelpers.BeginRect();
-                        ImGui.Text(context.label + UiText.T(": NULL"));
-
-                        if (string.IsNullOrEmpty(context.ClassnameFilter)) {
-                            context.ClassnameFilter = subtypes[0];
-                        }
-                        ImguiHelpers.ValueCombo(context._label, subtypes, subtypes, ref context.ClassnameFilter);
-                        if (!string.IsNullOrEmpty(context.ClassnameFilter)) {
-                            ImGui.SameLine();
-                            if (ImGui.Button(UiText.Label("Create"))) {
-                                var parentRsz = context.FindHandlerInParents<IRSZFileEditor>()?.GetRSZFile();
-                                if (parentRsz == null) {
-                                    Logger.Error("Can't find parent RSZ file!");
-                                } else {
-                                    var cls = ws.Env.RszParser.GetRSZClass(context.ClassnameFilter);
-                                    if (cls == null) {
-                                        Logger.Error("Invalid classname " + context.ClassnameFilter);
-                                        return;
-                                    }
-
-                                    var uinfo = new RSZUserDataInfo_TDB_LE_67();
-                                    uinfo.ChangeClass(ws.Env.RszParser, ws.Env.RszFileOption, cls, $"assets:/UserData/{instance.RszClass.ShortName}_{System.Random.Shared.Next()}.user.json", parentRsz);
-                                    var rszLinkInstance = new RszInstance(cls, uinfo);
-                                    UndoRedo.RecordSet(context, rszLinkInstance);
-                                    context.ResetState();
-                                }
-                            }
-                        }
-                        ImguiHelpers.EndRect();
-                        ImGui.PopID();
-                    }
-                    return;
-                }
-
-                ImGui.Text(context.label + UiText.T(": NULL (unable to create new instance)"));
-                return;
-            }
-            if (ws?.Env.UsesEmbeddedUserdataAny == false) {
-                ImguiHelpers.BeginRect();
-                ImGui.Text(context.label + UiText.T(": NULL"));
-                if (context.children.Count == 0) {
-                    context.AddChild("User Data File Path", instance, new ResourcePathPicker(ws, KnownFileFormats.UserData), _ => "", (inst, newPath) => {
-                        if (newPath == null || !ws.ResourceManager.TryResolveGameFile(newPath, out var file)) {
-                            Logger.Error("Could not resolve user file " + newPath);
-                            return;
-                        }
-
-                        var target = file.GetFile<UserFile>().Instance;
-                        if (target == null) {
-                            Logger.Error("Could not resolve user file " + newPath);
-                            return;
-                        }
-
-                        inst.RSZUserData = new RSZUserDataInfo() {
-                            Path = newPath,
-                            typeId = target.RszClass.typeId,
-                            instanceId = inst.Index,
-                        };
-                        context.ClearChildren();
-                    });
-                }
-                context.ShowChildrenUI();
-                ImguiHelpers.EndRect();
-            } else {
-                ImGuiT.TextColored(Colors.Warning, "Invalid UserData instance");
-                if (ws != null && ImGui.Button(UiText.Label("Create New"))) {
-                    var parentRsz = context.FindHandlerInParents<IRSZFileEditor>()?.GetRSZFile();
-                    if (parentRsz == null) {
-                        Logger.Error("Can't find parent RSZ file!");
-                    } else {
-                        var cls = instance.RszClass;
-                        var uinfo = new RSZUserDataInfo_TDB_LE_67();
-                        uinfo.ChangeClass(ws.Env.RszParser, ws.Env.RszFileOption, cls, $"assets:/UserData/{cls.ShortName}_{System.Random.Shared.Next()}.user.json", parentRsz);
-                        var rszLinkInstance = new RszInstance(cls, uinfo);
-                        UndoRedo.RecordSet(context, rszLinkInstance);
-                        context.ResetState();
-                    }
-                }
-            }
+        if (ws == null) {
+            ImGui.Text(context.label + UiText.T(" (workspace not available)"));
             return;
         }
 
         if (string.IsNullOrEmpty(context.CachedString)) {
-            if (instance.RSZUserData is RSZUserDataInfo info) {
-                info.ReadClassName(ws.Env.RszParser);
-                context.CachedString = $"{info.ClassName} [{info.Path}]";
-            } else if (instance.RSZUserData is RSZUserDataInfo_TDB_LE_67 infoEmbedded) {
-                infoEmbedded.ReadClassName(ws.Env.RszParser);
-                context.CachedString = $"{infoEmbedded.ClassName} [Hash: {infoEmbedded.jsonPathHash}]";
+            if (instance.RSZUserData == null) {
+                context.CachedString = "NULL";
             } else {
-                ImGui.Text(context.label + UiText.T(": Unhandled UserData"));
-                return;
+                var cls = ws.Env.RszParser.GetRSZClassName(instance.RSZUserData.TypeId);
+                var path = Path.GetFileName(instance.RSZUserData.Path) ?? "Unknown path";
+                context.CachedString = $"{cls} [{path}]";
             }
         }
 
         ImguiHelpers.BeginRect();
         if (ImguiHelpers.TreeNodeSuffix(context.label, context.CachedString)) {
-            if (ImGui.Button($"{AppIcons.SI_WindowOpenNew}")) {
-                if (context.children.Count > 0) {
-                    var editor = context.GetChildHandler<UserDataFileEditor>()!;
-                    EditorWindow.CurrentWindow!.AddFileEditor(editor.Handle);
-                }
-            }
-            ImguiHelpers.Tooltip(UiText.Utf8("Open in New Window"));
-            ImGui.SameLine();
             HandleLinkedUserdata(context, instance, ws);
             ImGui.TreePop();
         }
@@ -987,48 +915,19 @@ public class UserDataReferenceHandler : Singleton<UserDataReferenceHandler>, IOb
 
     private void HandleLinkedUserdata(UIContext context, RszInstance instance, ContentPatcher.ContentWorkspace ws)
     {
+        if (ws.Env.UsesEmbeddedUserdataAny == false) {
+            HandleLinkedPath(context, instance, ws);
+        } else {
+            HandleEmbeddedType(context, instance, ws);
+            instance = context.Get<RszInstance>();
+        }
+
+        if (instance.RSZUserData == null) {
+            context.ShowChildrenUI();
+            return;
+        }
+
         if (instance.RSZUserData is RSZUserDataInfo info) {
-            if (context.children.Count == 0) {
-                var pathCtx = context.AddChild(
-                    "Userdata file path",
-                    info,
-                    new ResourcePathPicker(ws, KnownFileFormats.UserData),
-                    getter: (c) => ((RSZUserDataInfo)c!.target!).Path,
-                    setter: (ctx, newPathObj) => {
-                        var info = (RSZUserDataInfo)ctx.target!;
-                        var newPath = newPathObj as string;
-                        if (info.Path == newPath) return;
-                        if (string.IsNullOrEmpty(newPath)) {
-                            Logger.Error("Empty user data file path not allowed");
-                            return;
-                        }
-                        if (!ws.ResourceManager.TryResolveGameFile(newPath, out var fileHandle)) {
-                            Logger.Error("User data file not found: " + newPath);
-                            return;
-                        }
-                        var file = fileHandle.GetFile<UserFile>();
-                        context.StateBool = false;
-
-                        var rsz = ctx.FindHandlerInParents<IRSZFileEditor>()?.GetRSZFile();
-                        if (rsz == null || !rsz.InstanceList.Any(ii => ii.RSZUserData?.InstanceId == info.InstanceId && ii != instance)) {
-                            // we can do a full replace here - eithe rif we can't find the rsz container, or if there's no other references to this same userdata intance
-                            info.Path = newPath;
-                            info.typeId = file.Instance!.RszClass.typeId;
-                        } else {
-                            // create a new userdata info
-                            ctx.parent!.Set(instance = new RszInstance(file.Instance!.RszClass, new RSZUserDataInfo() {
-                                Path = newPath,
-                                typeId = file.Instance!.RszClass.typeId,
-                                instanceId = instance.Index,
-                            }));
-
-                            rsz.RSZUserDataInfoList.Add(instance.RSZUserData!);
-                        }
-                        ctx.parent?.ClearChildren();
-                    }
-                );
-            }
-
             var didLoadingFail = context.StateBool;
             if (!didLoadingFail && context.GetChild<UserDataFileEditor>() == null) {
                 context.CachedString = "";
@@ -1073,16 +972,115 @@ public class UserDataReferenceHandler : Singleton<UserDataReferenceHandler>, IOb
             }
         }
 
+        context.ShowChildrenUI();
         if (context.children.Count == 0 || context.GetChild<UserDataFileEditor>() == null) {
-            context.ShowChildrenUI();
             ImGuiT.TextColored(Colors.Error, "Failed to load or find UserData reference");
             ImGui.SameLine();
             if (ImGui.Button(UiText.Label("Try again"))) {
                 context.StateBool = false;
             }
-        } else {
-            context.ShowChildrenUI();
         }
+    }
+
+    private static void HandleLinkedPath(UIContext context, RszInstance instance, ContentWorkspace ws)
+    {
+        if (context.GetChildHandler<ResourcePathPicker>() != null) {
+            return;
+        }
+
+        var cc = context.AddChildContextSetter("User Data File Path", instance, new ResourcePathPicker(
+            ws,
+            KnownFileFormats.UserData) { Flags = ResourcePathPicker.PathPickerFlags.IngameDefault|ResourcePathPicker.PathPickerFlags.HideContentPreview },
+            getter: (c) => (c!.RSZUserData as RSZUserDataInfo)?.Path ?? "",
+            setter: (ctx, inst, newPath) => {
+                var info = (RSZUserDataInfo?)inst.RSZUserData;
+                var mainCtx = ctx.parent!;
+                if (info?.Path == newPath) return;
+                if (string.IsNullOrEmpty(newPath)) {
+                    UndoRedo.RecordSet(mainCtx, RszInstance.NULL, mergeMode: UndoRedoMergeMode.NeverMerge);
+                    UndoRedo.AttachCallbackToLastAction(UndoRedo.CallbackType.Both, () => mainCtx.CachedString = "");
+                    return;
+                }
+                if (!ws.ResourceManager.TryResolveGameFile(newPath, out var file)) {
+                    Logger.Error("Could not resolve user file " + newPath);
+                    return;
+                }
+
+                var target = file.GetFile<UserFile>().Instance;
+                if (target == null) {
+                    Logger.Error("Could not resolve user file " + newPath);
+                    return;
+                }
+                var rsz = mainCtx.FindHandlerInParents<IRSZFileEditor>()?.GetRSZFile();
+                var existing = rsz?.InstanceList.FirstOrDefault(ii => ii.RSZUserData?.Path?.Equals(newPath, StringComparison.OrdinalIgnoreCase) == true);
+                if (existing != null) {
+                    inst = existing;
+                } else {
+                    inst = new RszInstance(target.RszClass, new RSZUserDataInfo() {
+                        Path = newPath,
+                        typeId = target.RszClass.typeId,
+                        instanceId = inst.Index,
+                    });
+                    rsz?.RSZUserDataInfoList.Add(inst.RSZUserData!);
+                }
+                UndoRedo.RecordSet(mainCtx, inst, mergeMode: UndoRedoMergeMode.NeverMerge);
+                UndoRedo.AttachCallbackToLastAction(UndoRedo.CallbackType.Both, () => mainCtx.CachedString = "");
+            });
+        cc.options |= UIOptions.DisableUndoRedo;
+    }
+
+    private void HandleEmbeddedType(UIContext context, RszInstance instance, ContentWorkspace ws)
+    {
+        var isnull = instance.RszClass.crc == 0 || instance.RSZUserData == null;
+        var subtypes = string.IsNullOrEmpty(baseClassname) ? [] : ws.Env.TypeCache.GetSubclasses(baseClassname).ToArray();
+        if (subtypes.Length == 0) {
+            if (isnull) {
+                ImGui.Text(context.label + ": NULL (unable to create new instance)");
+            }
+            return;
+        }
+
+        // TODO recheck re7 userdata
+        if (isnull) {
+            ImGui.Text(context.label + ": NULL");
+        }
+
+        ImGui.PushID(context.label);
+        if (string.IsNullOrEmpty(context.ClassnameFilter)) {
+            context.ClassnameFilter = subtypes[0];
+        }
+        ImguiHelpers.ValueCombo(Lang.General.Classname.String, subtypes, subtypes, ref context.ClassnameFilter);
+        if (!string.IsNullOrEmpty(context.ClassnameFilter)) {
+            if (ImGui.Button(isnull ? Lang.Buttons.Create : Lang.Buttons.Change)) {
+                var parentRsz = context.FindHandlerInParents<IRSZFileEditor>()?.GetRSZFile();
+                if (parentRsz == null) {
+                    Logger.Error("Can't find parent RSZ file!");
+                } else {
+                    var cls = ws.Env.RszParser.GetRSZClass(context.ClassnameFilter);
+                    if (cls == null) {
+                        Logger.Error("Invalid classname " + context.ClassnameFilter);
+                        ImguiHelpers.EndRect();
+                        ImGui.PopID();
+                        return;
+                    }
+
+                    var uinfo = new RSZUserDataInfo_TDB_LE_67();
+                    uinfo.ChangeClass(ws.Env.RszParser, ws.Env.RszFileOption, cls, $"assets:/UserData/{instance.RszClass.ShortName}_{System.Random.Shared.Next()}.user.json", parentRsz);
+                    var rszLinkInstance = new RszInstance(cls, uinfo);
+                    UndoRedo.RecordSet(context, rszLinkInstance, mergeMode: UndoRedoMergeMode.NeverMerge);
+                    UndoRedo.AttachCallbackToLastAction(UndoRedo.CallbackType.Both, () => context.CachedString = "");
+                    context.ResetState();
+                }
+            }
+        }
+        if (!isnull) {
+            ImGui.SameLine();
+            if (ImGui.Button(Lang.Buttons.Delete)) {
+                UndoRedo.RecordSet(context, RszInstance.NULL, mergeMode: UndoRedoMergeMode.NeverMerge);
+                UndoRedo.AttachCallbackToLastAction(UndoRedo.CallbackType.Both, () => context.CachedString = "");
+            }
+        }
+        ImGui.PopID();
     }
 }
 

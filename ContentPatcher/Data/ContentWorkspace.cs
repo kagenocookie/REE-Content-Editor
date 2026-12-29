@@ -14,7 +14,7 @@ public sealed class ContentWorkspace : IDisposable
     public Workspace Env { get; }
     public ResourceManager ResourceManager { get; }
     public ContentWorkspaceData Data { get; set; } = new();
-    public PatchDataContainer Config { get; }
+    public PatchConfig Config { get; }
     public BundleManager BundleManager { get; set; }
     public BundleManager? EditedBundleManager { get; private set; }
     public Bundle? CurrentBundle { get; private set; }
@@ -25,7 +25,7 @@ public sealed class ContentWorkspace : IDisposable
     public UIService UI { get; set; } = new UIServiceStub();
     public string VersionHash { get; private set; }
 
-    public ContentWorkspace(Workspace env, PatchDataContainer patchConfig, BundleManager? rootBundleManager = null)
+    public ContentWorkspace(Workspace env, PatchConfig patchConfig, BundleManager? rootBundleManager = null)
     {
         Env = env;
         Config = patchConfig;
@@ -48,6 +48,7 @@ public sealed class ContentWorkspace : IDisposable
             }
             if (valid) patchConfig.Load(this);
         }
+        BundleManager.Mapping = patchConfig.RuntimeMapping;
         VersionHash = string.IsNullOrEmpty(env.Config.GamePath) ? "0000" : AppUtils.GetGameVersionHash(env.Config);
         ResourceManager.Setup(this);
     }
@@ -63,6 +64,21 @@ public sealed class ContentWorkspace : IDisposable
         Messages = new MessageManager(Env);
         VersionHash = source.VersionHash;
         ResourceManager.Setup(this);
+    }
+
+    public RszInstance CreateRszInstance(string classname) => CreateRszInstance(Env.RszParser.GetRSZClass(classname)!);
+    public RszInstance CreateRszInstance(RszClass rszClass)
+    {
+        var instance = Env.CreateRszInstance(rszClass);
+        var config = Config.GetClassConfig(rszClass.name);
+        if (config?.Fields != null) {
+            foreach (var f in config.Fields) {
+                if (f.Value.DefaultValue != null) {
+                    instance.SetFieldValue(f.Key, f.Value.DefaultValue);
+                }
+            }
+        }
+        return instance;
     }
 
     public ContentWorkspace CreateTempClone()
@@ -129,12 +145,12 @@ public sealed class ContentWorkspace : IDisposable
             WindowManager.Instance.ShowError($"Bundle '{Data.ContentBundle}' not found!");
             return;
         }
-        if (bundle.HasResources) {
+        if (bundle.HasFiles) {
             // update the diffs for all open bundle resource files that are part of the bundle
             // we don't check for file.Modified because it can be marked as false but still be different from the current diff
-            // e.g. if we manually replaced the file or undo'ed our changes
+            // e.g. if we manually  the file or undo'ed our changes
             if (forceDiffAllFiles) {
-                foreach (var info in bundle.Resources) {
+                foreach (var info in bundle.Files) {
                     FileHandle? file;
                     try {
                         file = ResourceManager.GetFileHandle(info.Target);
@@ -164,6 +180,8 @@ public sealed class ContentWorkspace : IDisposable
         enums.Clear();
         for (int i = 0; i < bundle.Entities.Count; i++) {
             var entity = bundle.Entities[i];
+            if (bundle.IsEntityIncomplete(entity.Id, entity.Type)) continue;
+
             if (entity is not ResourceEntity resEntity) {
                 // if it wasn't updated to a ResourceEntity, no resources were activated, therefore nothing was changed
                 if (entity.Enums != null) {
@@ -204,10 +222,8 @@ public sealed class ContentWorkspace : IDisposable
                     }
                     var localEnum = resEntity.Enums[enumInfo.name] = new Dictionary<string, JsonElement>();
 
-                    var fmt = new StringFormatter(enumInfo.format, enumFormatter);
-
-                    var label = fmt.GetString(entity);
-                    var value = JsonSerializer.SerializeToElement(entity.Id);
+                    var label = enumInfo.GetFormattedLabel(resEntity);
+                    var value = JsonSerializer.SerializeToElement(enumInfo.GetFormattedValue(this, resEntity));
                     enumData[label] = value;
                     localEnum[label] = value.Clone();
                 }
@@ -228,6 +244,7 @@ public sealed class ContentWorkspace : IDisposable
             bundle.Enums = null;
         }
 
+        BundleManager.MapToRuntimeBundle(bundle);
         bundle.Save();
     }
 
@@ -244,7 +261,12 @@ public sealed class ContentWorkspace : IDisposable
 
     private static void TryExecuteDiff(Bundle bundle, FileHandle file)
     {
-        if (file.TargetPath != null && bundle.TryFindResource(file.TargetPath, out var resourceListing, out var localPath) && file.DiffHandler != null) {
+        if (file.TargetPath != null && bundle.TryFindResource(file.TargetPath, out var resourceListing, out var localPath)) {
+            if (file.DiffHandler == null) {
+                resourceListing.DiffTime = DateTime.UtcNow;
+                resourceListing.Diff = null;
+                return;
+            }
             try {
                 var newdiff = file.DiffHandler.FindDiff(file);
                 if (newdiff?.ToJsonString() != resourceListing.Diff?.ToJsonString()) {
@@ -257,9 +279,9 @@ public sealed class ContentWorkspace : IDisposable
         }
     }
 
-    public void CreateBundleFromPAK(string bundleName, string pakFilepath)
+    public void CreateBundleFromPAK(string bundleName, string pakFilepath, bool allowUpdate)
     {
-        if (BundleManager.GetBundle(bundleName, null) != null) {
+        if (!allowUpdate && BundleManager.GetBundle(bundleName, null) != null) {
             Logger.Error($"Bundle {bundleName} already exists!");
             return;
         }
@@ -278,17 +300,41 @@ public sealed class ContentWorkspace : IDisposable
         }
         Directory.CreateDirectory(bundlePath);
         pak.UnpackFilesTo(bundlePath);
-        InitializeUnlabelledBundle(bundlePath, null, bundleName);
+        InitializeUnlabelledBundle(bundlePath, null, allowUpdate);
     }
 
-    public void InitializeUnlabelledBundle(string bundlePath, string? sourcePath = null, string? name = null)
+    public void InitializeUnlabelledBundle(string bundlePath, string? sourcePath = null, bool allowUpdate = false)
     {
-        var bundleName = name ?? Path.GetFileName(bundlePath);
+        var bundleName = Path.GetFileName(bundlePath);
 
-        if (!Path.IsPathFullyQualified(bundlePath)) bundlePath = BundleManager.ConstructBundleFolder(bundlePath);
-        if (BundleManager.GetBundle(bundleName, null) != null) {
+        if (!Path.IsPathFullyQualified(bundlePath)) bundlePath = BundleManager.ConstructBundleFolder(bundleName);
+        var existingBundle = BundleManager.GetBundle(bundleName, null);
+        if (!allowUpdate && existingBundle != null) {
             Logger.Error($"Bundle {bundleName} already exists!");
             return;
+        }
+        if (existingBundle?.ResourceListing != null) {
+            // delete known previous files in case the update also removed anything
+            // any files not listed in the bundle resource listing can stay cause they were probably user edited
+            try {
+                foreach (var (local, r) in existingBundle.ResourceListing) {
+                    var path = Path.Combine(bundlePath, local);
+                    if (File.Exists(path)) {
+                        File.Delete(path);
+                    }
+                }
+                existingBundle.ResourceListing.Clear();
+            } catch (Exception e) {
+                Logger.Error($"Failed to delete bundle's previous files, merging with updated bundle files instead. Error: {e.Message}");
+            }
+        }
+
+        var bundleJsonPath = Path.Combine(bundlePath, "bundle.json");
+        if (existingBundle != null && sourcePath != null && !File.Exists(Path.Combine(sourcePath, "bundle.json"))) {
+            // if we're doing an import from an external dir, make sure we ignore the previous active bundle json
+            // we've already cleared the existing files so this way we don't try to reload the old bundle.json later
+            // a reload would've kept stale file references that might no longer exist
+            bundleJsonPath = null;
         }
         if (sourcePath != null && sourcePath.NormalizeFilepath() != bundlePath.NormalizeFilepath()) {
             // copy all files from source to the bundle path
@@ -302,7 +348,6 @@ public sealed class ContentWorkspace : IDisposable
         if (originalBundle != null) {
             SetBundle(null);
         }
-        var bundleJsonPath = Path.Combine(bundlePath, "bundle.json");
         var bundle = BundleManager.GetOrCreateBundle(bundleName, bundlePath);
         bundle.Name = bundleName;
         var modIni = Path.Combine(bundlePath, "modinfo.ini");
@@ -314,6 +359,8 @@ public sealed class ContentWorkspace : IDisposable
                     bundle.Description = bundle.Description == null ? value : bundle.Description + "\n\n" + value;
                 } else if (key == "name") {
                     bundle.Description = "Mod name: " + (bundle.Description == null ? value : value + "\n\n" + bundle.Description);
+                } else if (key == "homepage") {
+                    bundle.Homepage = bundle.Homepage == null ? value : bundle.Homepage + value;
                 } else if (key == "screenshot") {
                     bundle.ImagePath = value;
                 }
@@ -321,7 +368,7 @@ public sealed class ContentWorkspace : IDisposable
         }
 
         var hasPreviousBundleData = false;
-        if (Path.Exists(bundleJsonPath)) {
+        if (bundleJsonPath != null && Path.Exists(bundleJsonPath)) {
             using var fs = File.OpenRead(bundleJsonPath);
             var data = JsonSerializer.Deserialize<Bundle>(fs);
             if (data != null) {
@@ -359,7 +406,7 @@ public sealed class ContentWorkspace : IDisposable
 
         foreach (var file in Directory.EnumerateFiles(bundlePath, "*.*", SearchOption.AllDirectories)) {
             var localFile = file.NormalizeFilepath().Replace(bundlePathNorm, "").TrimStart('/');
-            if (localFile == "modinfo.ini") continue;
+            if (localFile == "modinfo.ini" || localFile == "bundle.json") continue;
             var ext = Path.GetExtension(file).ToLowerInvariant();
             if (ext == ".png" || ext == ".jpg" || ext == ".jpeg") {
                 // probably cover images
@@ -379,7 +426,9 @@ public sealed class ContentWorkspace : IDisposable
                 // we'll need a different flow for upgrading legacy DD2 bundles, as well as some sort of migration of legacy data
                 return;
             } else if (localFile.StartsWith("reframework/")) {
-                bundle.AddResource(localFile, localFile, true);
+                if (!bundle.ContainsResource(localFile)) {
+                    bundle.AddResource(localFile, localFile, true);
+                }
             } else {
                 var listfile = Env.ListFile;
                 var nativePath = localFile;

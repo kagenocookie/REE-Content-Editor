@@ -1,9 +1,7 @@
-using System.Diagnostics;
 using ContentEditor.App.ImguiHandling;
 using ContentEditor.App.ImguiHandling.Rcol;
 using ContentEditor.App.Windowing;
 using ContentEditor.Core;
-using ContentPatcher;
 using ReeLib;
 using ReeLib.Rcol;
 
@@ -12,8 +10,6 @@ namespace ContentEditor.App;
 public class RcolEditMode : EditModeHandler
 {
     public override string DisplayName => $"{AppIcons.SI_FileType_RCOL} RCOL";
-
-    public RcolEditor? PrimaryEditor { get; private set; }
 
     private UIContext? filePicker;
     private string rcolPath = "";
@@ -25,26 +21,6 @@ public class RcolEditMode : EditModeHandler
             prst.activeGroup = null;
             prst.SetOverrideFile(null);
         }
-    }
-
-    public void OpenEditor(string rcolFilepath)
-    {
-        if (!(Target is RequestSetColliderComponent component)) {
-            return;
-        }
-        if (Scene.Workspace.ResourceManager.TryGetOrLoadFile(rcolFilepath, out var file)) {
-            OpenEditor(file);
-        }
-    }
-
-    public void OpenEditor(FileHandle file)
-    {
-        Debug.Assert(file.GetFile<RcolFile>() != null);
-        if (!(Target is RequestSetColliderComponent component)) {
-            return;
-        }
-        PrimaryEditor = new RcolEditor(Scene.Workspace, file, component);
-        EditorWindow.CurrentWindow!.AddSubwindow(PrimaryEditor);
     }
 
     public override void DrawMainUI()
@@ -80,15 +56,6 @@ public class RcolEditMode : EditModeHandler
                 filePicker?.ResetState();
             }
         }
-
-        if (Scene.Workspace.ResourceManager.TryGetOrLoadFile(rcolPath, out var file)) {
-            var rcol = file.GetFile<RcolFile>();
-            if (ImGui.Button(UiText.Label("Open Editor"))) {
-                OpenEditor(file);
-            }
-        } else if (!string.IsNullOrEmpty(rcolPath)) {
-            ImGuiT.TextColored(Colors.Warning, "File not found");
-        }
     }
 
     public override void OnIMGUI()
@@ -105,7 +72,9 @@ public class RcolEditMode : EditModeHandler
             comp.SetOverrideFile(null);
         }
 
-        var editedTarget = PrimaryEditor?.Inspector.PrimaryTarget;
+        var editor = EditorWindow.CurrentWindow?.GetFileEditors<RcolEditor>(rcolPath).FirstOrDefault();
+
+        var editedTarget = editor?.Inspector.PrimaryTarget;
         if (editedTarget == null) {
             comp.activeGroup = null;
             return;
@@ -118,9 +87,9 @@ public class RcolEditMode : EditModeHandler
         } else if (editedTarget is RequestSet rs) {
             comp.activeGroup = rs.Group;
         } else if (editedTarget is RequestSetInfo rsi) {
-            comp.activeGroup = PrimaryEditor!.File.RequestSets.FirstOrDefault(rs => rs.Info == rsi)?.Group;
+            comp.activeGroup = editor!.File.RequestSets.FirstOrDefault(rs => rs.Info == rsi)?.Group;
         } else if (editedTarget is RszInstance rsz) {
-            comp.activeGroup = PrimaryEditor!.File.RequestSets.FirstOrDefault(rs => rs.Instance == rsz)?.Group;
+            comp.activeGroup = editor!.File.RequestSets.FirstOrDefault(rs => rs.Instance == rsz)?.Group;
         } else {
             comp.activeGroup = null;
         }

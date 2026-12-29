@@ -27,7 +27,9 @@ public class AppConfig : Singleton<AppConfig>
         public const string RemoteDataSource = "remote_data_source";
         public const string UnpackMaxThreads = "unpack_max_threads";
         public const string GameConfigBaseFilepath = "game_configs_base_filepath";
+        public const string UseExperimentalGltfLoader = "use_experimental_gltf_loader";
         public const string BackgroundColor = "background_color";
+        public const string MeshHighlightColor = "mesh_highlight_color";
         public const string LogLevel = "log_level";
         public const string LogToFile = "log_to_file";
         public const string ShowFps = "show_fps";
@@ -91,6 +93,7 @@ public class AppConfig : Singleton<AppConfig>
         public const string Key_Save = "key_save";
         public const string Key_Open = "key_open";
         public const string Key_OpenPakBrowser = "key_open_pak_browser";
+        public const string Key_OpenFileSearch = "key_open_file_search";
         public const string Key_OpenMacroShelf = "key_open_macro_shelf";
         public const string Key_Back = "key_back";
         public const string Key_Close = "key_close";
@@ -127,6 +130,8 @@ public class AppConfig : Singleton<AppConfig>
         public const string Key_MeshViewer_VertexSelection = "key_meshviewer_vertex_selection";
         public const string Key_MeshViewer_EdgeSelection = "key_meshviewer_edge_selection";
         public const string Key_MeshViewer_FaceSelection = "key_meshviewer_face_selection";
+        public const string Key_MeshViewer_ToggleOutliner = "key_meshviewer_toggle_outliner";
+        public const string Key_MeshViewer_ResetView = "key_meshviewer_resetview";
         public const string Key_TextureViewer_ResetView = "key_textureviewer_resetview";
         public const string Key_TextureViewer_ZoomIn = "key_textureviewer_zoomin";
         public const string Key_TextureViewer_ZoomOut = "key_textureviewer_zoomout";
@@ -329,6 +334,7 @@ public class AppConfig : Singleton<AppConfig>
     public readonly ClassSettingWrapper<string> ExternalTextEditor = new ClassSettingWrapper<string>(Keys.ExternalTextEditor, _lock);
     public readonly SettingWrapper<int> UnpackMaxThreads = new SettingWrapper<int>(Keys.UnpackMaxThreads, _lock, 4);
     public readonly SettingWrapper<ReeLib.via.Color> BackgroundColor = new SettingWrapper<ReeLib.via.Color>(Keys.BackgroundColor, _lock, new ReeLib.via.Color(115, 140, 153, 255));
+    public readonly SettingWrapper<ReeLib.via.Color> MeshHighlightColor = new SettingWrapper<ReeLib.via.Color>(Keys.MeshHighlightColor, _lock, new ReeLib.via.Color(255, 128, 0, 150));
     public readonly SettingWrapper<bool> PrettyFieldLabels = new SettingWrapper<bool>(Keys.PrettyLabels, _lock, true);
     public readonly SettingWrapper<bool> ShowQuaternionsAsEuler = new SettingWrapper<bool>(Keys.QuaternionsAsEuler, _lock, true);
     public readonly SettingWrapper<bool> QuaternionsDisableAutoNormalize = new SettingWrapper<bool>(Keys.QuaternionsDisableAutoNormalize, _lock, false);
@@ -341,6 +347,7 @@ public class AppConfig : Singleton<AppConfig>
     public readonly SettingWrapper<bool> EnableGpuTexCompression = new SettingWrapper<bool>(Keys.EnableGpuTexCompression, _lock, true);
     public readonly SettingWrapper<bool> UsePakFilePreviewWindow = new SettingWrapper<bool>(Keys.UsePakFilePreviewWindow, _lock, true);
     public readonly SettingWrapper<bool> UsePakCompactFilePaths = new SettingWrapper<bool>(Keys.UsePakCompactFilePaths, _lock, true);
+    public readonly SettingWrapper<bool> UseExperimentalGltfLoader = new SettingWrapper<bool>(Keys.UseExperimentalGltfLoader, _lock, true);
     public readonly SettingWrapper<bool> ShowFps = new SettingWrapper<bool>(Keys.ShowFps, _lock, false);
     public readonly SettingWrapper<bool> LogToFile = new SettingWrapper<bool>(Keys.LogToFile, _lock, true);
     public readonly SettingWrapper<bool> IsFirstTime = new SettingWrapper<bool>(Keys.IsFirstTime, _lock, true);
@@ -393,6 +400,7 @@ public class AppConfig : Singleton<AppConfig>
     public readonly SettingWrapper<KeyBinding> Key_Save = new SettingWrapper<KeyBinding>(Keys.Key_Save, _lock, new KeyBinding(ImGuiKey.S, ctrl: true));
     public readonly SettingWrapper<KeyBinding> Key_Open = new SettingWrapper<KeyBinding>(Keys.Key_Open, _lock, new KeyBinding(ImGuiKey.O, ctrl: true));
     public readonly SettingWrapper<KeyBinding> Key_OpenPakBrowser = new SettingWrapper<KeyBinding>(Keys.Key_OpenPakBrowser, _lock, new KeyBinding(ImGuiKey.B, ctrl: true));
+    public readonly SettingWrapper<KeyBinding> Key_OpenFileSearch = new SettingWrapper<KeyBinding>(Keys.Key_OpenFileSearch, _lock, new KeyBinding(ImGuiKey.F, ctrl: true, shift: true));
     public readonly SettingWrapper<KeyBinding> Key_OpenMacroShelf = new SettingWrapper<KeyBinding>(Keys.Key_OpenMacroShelf, _lock, new KeyBinding(ImGuiKey.M, ctrl: true));
     public readonly SettingWrapper<KeyBinding> Key_Back = new SettingWrapper<KeyBinding>(Keys.Key_Back, _lock, new KeyBinding(ImGuiKey.Backspace));
     public readonly SettingWrapper<KeyBinding> Key_Close = new SettingWrapper<KeyBinding>(Keys.Key_Close, _lock, new KeyBinding(ImGuiKey.W, ctrl: true));
@@ -429,6 +437,8 @@ public class AppConfig : Singleton<AppConfig>
     public readonly SettingWrapper<KeyBinding> Key_MeshViewer_VertexSelection = new SettingWrapper<KeyBinding>(Keys.Key_MeshViewer_VertexSelection, _lock, new KeyBinding(ImGuiKey.Key1));
     public readonly SettingWrapper<KeyBinding> Key_MeshViewer_EdgeSelection = new SettingWrapper<KeyBinding>(Keys.Key_MeshViewer_EdgeSelection, _lock, new KeyBinding(ImGuiKey.Key2));
     public readonly SettingWrapper<KeyBinding> Key_MeshViewer_FaceSelection = new SettingWrapper<KeyBinding>(Keys.Key_MeshViewer_FaceSelection, _lock, new KeyBinding(ImGuiKey.Key3));
+    public readonly SettingWrapper<KeyBinding> Key_MeshViewer_ToggleOutliner = new SettingWrapper<KeyBinding>(Keys.Key_MeshViewer_ToggleOutliner, _lock, new KeyBinding(ImGuiKey.T, ctrl: true));
+    public readonly SettingWrapper<KeyBinding> Key_MeshViewer_ResetView = new SettingWrapper<KeyBinding>(Keys.Key_MeshViewer_ResetView, _lock, new KeyBinding(ImGuiKey.Keypad0, ctrl: true));
     public readonly SettingWrapper<KeyBinding> Key_TextureViewer_ResetView = new SettingWrapper<KeyBinding>(Keys.Key_TextureViewer_ResetView, _lock, new KeyBinding(ImGuiKey.Keypad0, ctrl: true));
     public readonly SettingWrapper<KeyBinding> Key_TextureViewer_ZoomIn = new SettingWrapper<KeyBinding>(Keys.Key_TextureViewer_ZoomIn, _lock, new KeyBinding(ImGuiKey.Equal, ctrl: true));
     public readonly SettingWrapper<KeyBinding> Key_TextureViewer_ZoomOut = new SettingWrapper<KeyBinding>(Keys.Key_TextureViewer_ZoomOut, _lock, new KeyBinding(ImGuiKey.Minus, ctrl: true));
@@ -465,7 +475,7 @@ public class AppConfig : Singleton<AppConfig>
     public Platform GetGamePlatform(GameIdentifier game) => _lock.Read(() => gameConfigs.GetValueOrDefault(game.name)?.platform ?? Platform.Unknown);
     public void SetGamePlatform(GameIdentifier game, Platform platformId) => SetForGameAndSave(game.name, platformId, (cfg, val) => cfg.platform = val);
 
-    public string GetGameUserPath(GameIdentifier game) => Path.Combine(BookmarksFilepath.Get() ?? Path.Combine(AppDataPath, "thumbs"), game.name);
+    public string GetGameUserPath(GameIdentifier game) => Path.Combine(BookmarksFilepath.Get() ?? Path.Combine(AppDataPath, "user"), game.name);
     public string LuaUserPath => Path.Combine(BookmarksFilepath.Get() ?? AppDataPath, "lua");
 
     public bool HasAnyGameConfigured => _lock.Read(() => gameConfigs.Any(g => !string.IsNullOrEmpty(g.Value?.gamepath)));
@@ -560,6 +570,7 @@ public class AppConfig : Singleton<AppConfig>
             (Keys.BundleCustomBaseTargetPath, instance.BundleCustomBaseTargetPath.value?.ToString() ?? "", null),
             (Keys.Theme, instance.Theme.value?.ToString() ?? "", null),
             (Keys.BackgroundColor, instance.BackgroundColor.value.ToString(), null),
+            (Keys.MeshHighlightColor, instance.MeshHighlightColor.value.ToString(), null),
             (Keys.LogLevel, instance.LogLevel.value.ToString(), null),
             (Keys.MaxUndoSteps, instance.MaxUndoSteps.value.ToString(), null),
             (Keys.AutoExpandFieldsCount, instance.AutoExpandFieldsCount.value.ToString(), null),
@@ -571,6 +582,7 @@ public class AppConfig : Singleton<AppConfig>
             (Keys.EnableGpuTexCompression, instance.EnableGpuTexCompression.value.ToString(), null),
             (Keys.UsePakFilePreviewWindow, instance.UsePakFilePreviewWindow.value.ToString(), null),
             (Keys.UsePakCompactFilePaths, instance.UsePakCompactFilePaths.value.ToString(), null),
+            (Keys.UseExperimentalGltfLoader, instance.UseExperimentalGltfLoader.value.ToString(), null),
             (Keys.PakDisplayMode, instance.PakDisplayModeValue.value.ToString(), null),
             (Keys.BundleDisplayMode, instance.BundleDisplayModeValue.value.ToString(), null),
             (Keys.MacroDisplayMode, instance.MacroDisplayModeValue.value.ToString(), null),
@@ -610,6 +622,7 @@ public class AppConfig : Singleton<AppConfig>
             (Keys.Key_Save, instance.Key_Save.value.ToString(), "Keys"),
             (Keys.Key_Open, instance.Key_Open.value.ToString(), "Keys"),
             (Keys.Key_OpenPakBrowser, instance.Key_OpenPakBrowser.value.ToString(), "Keys"),
+            (Keys.Key_OpenFileSearch, instance.Key_OpenFileSearch.value.ToString(), "Keys"),
             (Keys.Key_OpenMacroShelf, instance.Key_OpenMacroShelf.value.ToString(), "Keys"),
             (Keys.Key_Back, instance.Key_Back.value.ToString(), "Keys"),
             (Keys.Key_Close, instance.Key_Close.value.ToString(), "Keys"),
@@ -647,6 +660,8 @@ public class AppConfig : Singleton<AppConfig>
             (Keys.Key_MeshViewer_VertexSelection, instance.Key_MeshViewer_VertexSelection.value.ToString(), "Keys"),
             (Keys.Key_MeshViewer_EdgeSelection, instance.Key_MeshViewer_EdgeSelection.value.ToString(), "Keys"),
             (Keys.Key_MeshViewer_FaceSelection, instance.Key_MeshViewer_FaceSelection.value.ToString(), "Keys"),
+            (Keys.Key_MeshViewer_ToggleOutliner, instance.Key_MeshViewer_ToggleOutliner.value.ToString(), "Keys"),
+            (Keys.Key_MeshViewer_ResetView, instance.Key_MeshViewer_ResetView.value.ToString(), "Keys"),
             (Keys.Key_TextureViewer_ResetView, instance.Key_TextureViewer_ResetView.value.ToString(), "Keys"),
             (Keys.Key_TextureViewer_ZoomIn, instance.Key_TextureViewer_ZoomIn.value.ToString(), "Keys"),
             (Keys.Key_TextureViewer_ZoomOut, instance.Key_TextureViewer_ZoomOut.value.ToString(), "Keys"),
@@ -773,6 +788,9 @@ public class AppConfig : Singleton<AppConfig>
                         case Keys.BackgroundColor:
                             if (ReeLib.via.Color.TryParse(value, out var _col)) BackgroundColor.value = _col;
                             break;
+                        case Keys.MeshHighlightColor:
+                            if (ReeLib.via.Color.TryParse(value, out _col)) MeshHighlightColor.value = _col;
+                            break;
                         case Keys.LogLevel:
                             if (int.TryParse(value, out var _intvalue)) LogLevel.value = _intvalue;
                             break;
@@ -848,6 +866,9 @@ public class AppConfig : Singleton<AppConfig>
                         case Keys.UsePakCompactFilePaths:
                             UsePakCompactFilePaths.value = ReadBool(value);
                             break;
+                        case Keys.UseExperimentalGltfLoader:
+                            UseExperimentalGltfLoader.value = ReadBool(value);
+                            break;
                         case Keys.UseMDFGroupedParams:
                             UseMDFGroupedParams.value = ReadBool(value);
                             break;
@@ -920,6 +941,7 @@ public class AppConfig : Singleton<AppConfig>
                         case Keys.Key_Save: if (KeyBinding.TryParse(value, out _key)) Key_Save.value = _key; break;
                         case Keys.Key_Open: if (KeyBinding.TryParse(value, out _key)) Key_Open.value = _key; break;
                         case Keys.Key_OpenPakBrowser: if (KeyBinding.TryParse(value, out _key)) Key_OpenPakBrowser.value = _key; break;
+                        case Keys.Key_OpenFileSearch: if (KeyBinding.TryParse(value, out _key)) Key_OpenFileSearch.value = _key; break;
                         case Keys.Key_OpenMacroShelf: if (KeyBinding.TryParse(value, out _key)) Key_OpenMacroShelf.value = _key; break;
                         case Keys.Key_Back: if (KeyBinding.TryParse(value, out _key)) Key_Back.value = _key; break;
                         case Keys.Key_Close: if (KeyBinding.TryParse(value, out _key)) Key_Close.value = _key; break;
@@ -956,6 +978,8 @@ public class AppConfig : Singleton<AppConfig>
                         case Keys.Key_MeshViewer_VertexSelection: if (KeyBinding.TryParse(value, out _key)) Key_MeshViewer_VertexSelection.value = _key; break;
                         case Keys.Key_MeshViewer_EdgeSelection: if (KeyBinding.TryParse(value, out _key)) Key_MeshViewer_EdgeSelection.value = _key; break;
                         case Keys.Key_MeshViewer_FaceSelection: if (KeyBinding.TryParse(value, out _key)) Key_MeshViewer_FaceSelection.value = _key; break;
+                        case Keys.Key_MeshViewer_ToggleOutliner: if (KeyBinding.TryParse(value, out _key)) Key_MeshViewer_ToggleOutliner.value = _key; break;
+                        case Keys.Key_MeshViewer_ResetView: if (KeyBinding.TryParse(value, out _key)) Key_MeshViewer_ResetView.value = _key; break;
                         case Keys.Key_TextureViewer_ResetView: if (KeyBinding.TryParse(value, out _key)) Key_TextureViewer_ResetView.value = _key; break;
                         case Keys.Key_TextureViewer_ZoomIn: if (KeyBinding.TryParse(value, out _key)) Key_TextureViewer_ZoomIn.value = _key; break;
                         case Keys.Key_TextureViewer_ZoomOut: if (KeyBinding.TryParse(value, out _key)) Key_TextureViewer_ZoomOut.value = _key; break;
@@ -1202,6 +1226,13 @@ public record SceneViewSettings
 public record DevSettings
 {
     public KnownFileFormats LastFileTestFormat { get; set; }
+    public string? PythonPath { get; set; }
+    public string? REFPath { get; set; }
+    public string? ReasyPath { get; set; }
+    public string[]? RefRSZList { get; set; }
+
+    public string? ManualMergeSource { get; set; }
+    public string? ManualMergeTarget { get; set; }
 }
 
 public record ChangelogData
@@ -1297,6 +1328,7 @@ public record MeshViewerSettings
     public bool EditorMirrorY { get; set; }
     public bool EditorMirrorZ { get; set; }
     public float EditorMirrorRadius { get; set; } = DefaultEditorMirrorRadius;
+    public float OutlinerWidth { get; set; } = 1f;
 }
 
 public class BundleDefaults
