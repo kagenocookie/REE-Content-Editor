@@ -13,7 +13,7 @@ public static class UIContextExtensions
 {
     public static ContentWorkspace? GetWorkspace(this UIContext context)
     {
-        return context.root.Cast<IWorkspaceContainer>()?.Workspace ?? context.root.Cast<ContentWorkspace>();
+        return context.root.Cast<IWorkspaceContainer>()?.Workspace ?? context.root.Cast<ContentWorkspace>() ?? (context.root.uiHandler as IWorkspaceContainer)?.Workspace;
     }
 
     public static FileEditor? GetEditor(this UIContext context) => GetEditor<FileEditor>(context);

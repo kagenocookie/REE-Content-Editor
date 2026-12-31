@@ -1,5 +1,6 @@
 using System.Numerics;
 using ContentEditor.Core;
+using ContentPatcher;
 using ReeLib;
 
 namespace ContentEditor.App.ImguiHandling;
@@ -13,6 +14,13 @@ public class NestedUIHandler(IObjectUIHandler inner) : IObjectUIHandler
             ImGui.TreePop();
         }
     }
+}
+
+public class UIHandlerWorkspaceWrapper(IObjectUIHandler inner, ContentWorkspace workspace) : IObjectUIHandler, IWorkspaceContainer
+{
+    public ContentWorkspace Workspace => workspace;
+
+    public void OnIMGUI(UIContext context) => inner.OnIMGUI(context);
 }
 
 public class NullUIHandler : IObjectUIHandler

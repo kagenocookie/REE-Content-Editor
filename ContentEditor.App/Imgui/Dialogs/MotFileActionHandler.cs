@@ -253,7 +253,7 @@ internal class MotFileActionHandler(IObjectUIHandler inner) : IObjectUIHandler
                 } else {
                     if (motPreviewContext == null) {
                         motPreviewContext = UIContext.CreateRootContext("File preview", newFile);
-                        motPreviewContext.uiHandler = new MotFileHandler();
+                        motPreviewContext.uiHandler = new UIHandlerWorkspaceWrapper(new MotFileHandler(), editor?.Context.GetWorkspace()!);
                     }
                     if (ImGui.TreeNode(UiText.Label("MOT preview"))) {
                         motPreviewContext.ShowUI();
