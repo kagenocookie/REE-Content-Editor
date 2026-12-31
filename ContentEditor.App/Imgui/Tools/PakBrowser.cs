@@ -16,6 +16,9 @@ public enum FileDisplayMode
 {
     List,
     Grid,
+    TreeList,
+    Columns,
+    TreeGrid,
 }
 
 public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pakFilePaths) : IWindowHandler, IDisposable
@@ -30,8 +33,13 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
     public string CurrentDir {
         get => _currentDir;
         set {
-            _currentDir = value;
-            previewGenerator?.CancelCurrentQueue();
+            if (!string.Equals(_currentDir, value, StringComparison.Ordinal)) {
+                _currentDir = value;
+                ResetTreeListState();
+                ResetColumnsState();
+                ResetTreeGridState();
+                previewGenerator?.CancelCurrentQueue();
+            }
         }
     }
 
@@ -246,6 +254,9 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
             ImguiHelpers.Tooltip("Show files from active bundle"u8);
             if (resetCache) {
                 cachedResults.Clear();
+                InvalidateTreeListRows();
+                InvalidateColumnsCache();
+                InvalidateTreeGridRows();
             }
         }
         ImGui.SameLine();
@@ -262,11 +273,32 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
             ToggleBookmarks();
         }
         ImGui.SameLine();
-        if (ImGui.Button(DisplayMode == FileDisplayMode.Grid ? $"{AppIcons.SI_ViewGridSmall}" : $"{AppIcons.List}")) {
-            AppConfig.Instance.PakDisplayMode = DisplayMode = DisplayMode == FileDisplayMode.Grid ? FileDisplayMode.List : FileDisplayMode.Grid;
-            previewGenerator?.CancelCurrentQueue();
+        var displayModeIcon = DisplayMode switch {
+            FileDisplayMode.Grid => $"{AppIcons.SI_ViewGridSmall}",
+            FileDisplayMode.TreeList => $"{AppIcons.Tree}",
+            FileDisplayMode.Columns => $"{AppIcons.Pause}",
+            FileDisplayMode.TreeGrid => $"{AppIcons.SI_ViewGridSmall}",
+            _ => $"{AppIcons.List}",
+        };
+        var displayModeTooltip = DisplayMode switch {
+            FileDisplayMode.Grid => "Grid View"u8,
+            FileDisplayMode.TreeList => "Tree List View"u8,
+            FileDisplayMode.Columns => "Columns View"u8,
+            FileDisplayMode.TreeGrid => "Tree + Grid View"u8,
+            _ => "List View"u8,
+        };
+        if (ImGui.Button(displayModeIcon + "##ViewMode")) {
+            ImGui.OpenPopup("ViewModePopup"u8);
         }
-        ImguiHelpers.Tooltip(DisplayMode == FileDisplayMode.Grid ? "Grid View"u8 : "List View"u8);
+        ImguiHelpers.Tooltip(displayModeTooltip);
+        if (ImGui.BeginPopup("ViewModePopup"u8)) {
+            DrawViewModeOption(FileDisplayMode.List, AppIcons.List, "List View");
+            DrawViewModeOption(FileDisplayMode.TreeList, AppIcons.Tree, "Tree List View");
+            DrawViewModeOption(FileDisplayMode.Columns, AppIcons.Pause, "Columns View");
+            DrawViewModeOption(FileDisplayMode.Grid, AppIcons.SI_ViewGridSmall, "Grid View");
+            DrawViewModeOption(FileDisplayMode.TreeGrid, AppIcons.SI_ViewGridSmall, "Tree + Grid View");
+            ImGui.EndPopup();
+        }
         ImGui.Spacing();
         ImGui.Separator();
         if (isShowBookmarks && !AppConfig.Instance.UseBookmarkWindow) {
@@ -451,11 +483,54 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
         DrawContents();
     }
 
+    private bool IsFlatFilterActive => _activeFileTypeFilters.Count > 0 || ListFileWrapper.QueryHasPatterns(CurrentDir);
+
+    private void DrawViewModeOption(FileDisplayMode mode, char icon, string label)
+    {
+        bool selected = DisplayMode == mode;
+        if (ImGui.Selectable($"{icon}  {label}", selected)) {
+            if (DisplayMode != mode) {
+                AppConfig.Instance.PakDisplayMode = DisplayMode = mode;
+                previewGenerator?.CancelCurrentQueue();
+                if (mode == FileDisplayMode.TreeList) {
+                    InvalidateTreeListRows();
+                } else if (mode == FileDisplayMode.Columns) {
+                    InvalidateColumnsCache();
+                } else if (mode == FileDisplayMode.TreeGrid) {
+                    InvalidateTreeGridRows();
+                }
+            }
+        }
+    }
+
     private void DrawContents()
     {
         if (reader == null) return;
         ImGui.BeginChild("Content"u8);
-        ShowFiles(out var sortedEntries);
+        var remainingHeight = ImGui.GetWindowSize().Y - ImGui.GetCursorPosY() - ImGui.GetStyle().WindowPadding.Y - UI.FontSize - ImGui.GetStyle().FramePadding.Y;
+
+        if (DisplayMode == FileDisplayMode.TreeList && !IsFlatFilterActive) {
+            ShowFileTreeList(remainingHeight);
+            DrawTreeListFooter();
+            ImGui.EndChild();
+            return;
+        }
+
+        if (DisplayMode == FileDisplayMode.Columns && !IsFlatFilterActive) {
+            ShowFileColumns(remainingHeight);
+            DrawColumnsFooter();
+            ImGui.EndChild();
+            return;
+        }
+
+        if (DisplayMode == FileDisplayMode.TreeGrid && !IsFlatFilterActive) {
+            ShowFileTreeGrid(remainingHeight);
+            DrawTreeGridFooter();
+            ImGui.EndChild();
+            return;
+        }
+
+        ShowFiles(out var sortedEntries, remainingHeight);
 
         using (var _ = ImguiHelpers.Disabled(pagination.page <= 0)) {
             if (ImGui.ArrowButton("##prev"u8, ImGuiDir.Left)) {
@@ -490,10 +565,9 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
         ImGui.EndChild();
     }
 
-    private void ShowFiles(out string[] sortedEntries)
+    private void ShowFiles(out string[] sortedEntries, float remainingHeight)
     {
         sortedEntries = null!;
-        var remainingHeight = ImGui.GetWindowSize().Y - ImGui.GetCursorPosY() - ImGui.GetStyle().WindowPadding.Y - UI.FontSize - ImGui.GetStyle().FramePadding.Y;
         if (DisplayMode == FileDisplayMode.Grid) {
             ShowFileGrid(ref sortedEntries, remainingHeight);
         } else {
@@ -501,37 +575,37 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
         }
     }
 
-    private void GetPageFiles(ListFileWrapper baseList, short ColumnIndex, ImGuiSortDirection SortDirection, [NotNull] ref string[]? sortedEntries)
+    private string[] GetDirectoryEntries(ListFileWrapper baseList, string dir, short columnIndex, ImGuiSortDirection sortDirection)
     {
-        var cacheKey = (CurrentDir, ColumnIndex, SortDirection, fileTypeFilterIDX);
-        if (!cachedResults.TryGetValue(cacheKey, out sortedEntries)) {
+        var cacheKey = (dir, columnIndex, sortDirection, fileTypeFilterIDX);
+        if (!cachedResults.TryGetValue(cacheKey, out var sortedEntries)) {
             string[] files;
-            var isUnknownDir = CurrentDir.StartsWith(PakReader.UnknownFilePathPrefix.AsSpan()[..^1]);
+            var isUnknownDir = dir.StartsWith(PakReader.UnknownFilePathPrefix.AsSpan()[..^1]);
             var hasFileTypeFilter = _activeFileTypeFilters.Count > 0;
 
             if (hasFileTypeFilter) {
                 var sourceDir = isUnknownDir ? reader!.UnknownFilePaths : baseList.Files;
-                files = sourceDir.Where(f => (CurrentDir.Length == 0 || f.StartsWith(CurrentDir, StringComparison.OrdinalIgnoreCase)) && _activeFileTypeFilters.Contains(PathUtils.ParseFileFormat(f).format)).ToArray();
+                files = sourceDir.Where(f => (dir.Length == 0 || f.StartsWith(dir, StringComparison.OrdinalIgnoreCase)) && _activeFileTypeFilters.Contains(PathUtils.ParseFileFormat(f).format)).ToArray();
             } else if (isUnknownDir) {
-                files = ListFileWrapper.FilterFiles(reader!.UnknownFilePaths, CurrentDir);
+                files = ListFileWrapper.FilterFiles(reader!.UnknownFilePaths, dir);
             } else {
-                files = baseList.GetFiles(CurrentDir);
+                files = baseList.GetFiles(dir);
             }
             if (!hasFileTypeFilter) {
-                if (string.IsNullOrEmpty(CurrentDir) && reader!.ContainsUnknownFiles) {
+                if (string.IsNullOrEmpty(dir) && reader!.ContainsUnknownFiles) {
                     Array.Resize(ref files, files.Length + 1);
                     files[^1] = PakReader.UnknownFilePathPrefix;
                 } else if (files.Length == 0) {
-                    if (reader!.FileExists(PakUtils.GetFilepathHash(CurrentDir))) {
-                        files = [CurrentDir];
-                        Log.Info($"Congratulations! You have found a new file path at {CurrentDir}!");
+                    if (reader!.FileExists(PakUtils.GetFilepathHash(dir))) {
+                        files = [dir];
+                        Log.Info($"Congratulations! You have found a new file path at {dir}!");
                     }
                 }
             }
-            var sorted = cacheKey.ColumnIndex switch {
-                0 => cacheKey.SortDirection == ImGuiSortDirection.Ascending ? files : files.Reverse(),
-                1 => cacheKey.SortDirection == ImGuiSortDirection.Ascending ? files.OrderBy(e => reader!.GetSize(e)) : files.OrderByDescending(e => reader!.GetSize(e)),
-                _ => cacheKey.SortDirection == ImGuiSortDirection.Ascending ? files : files.Reverse(),
+            var sorted = columnIndex switch {
+                0 => sortDirection == ImGuiSortDirection.Ascending ? files : files.Reverse(),
+                1 => sortDirection == ImGuiSortDirection.Ascending ? files.OrderBy(e => reader!.GetSize(e)) : files.OrderByDescending(e => reader!.GetSize(e)),
+                _ => sortDirection == ImGuiSortDirection.Ascending ? files : files.Reverse(),
             };
             if (!includeBasegameFiles || !includeBundleFiles) {
                 if (!includeBasegameFiles && !includeBundleFiles) sorted = [];
@@ -540,6 +614,12 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
             }
             cachedResults[cacheKey] = sortedEntries = sorted.OrderByDescending(e => !Path.HasExtension(e)).ToArray();
         }
+        return sortedEntries;
+    }
+
+    private void GetPageFiles(ListFileWrapper baseList, short ColumnIndex, ImGuiSortDirection SortDirection, [NotNull] ref string[]? sortedEntries)
+    {
+        sortedEntries = GetDirectoryEntries(baseList, CurrentDir, ColumnIndex, SortDirection);
         pagination.maxPage = (int)Math.Floor((float)sortedEntries.Length / itemsPerPage);
         pagination.totalCount = sortedEntries.Length;
     }
@@ -547,28 +627,40 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
     private void ShowFileGrid([NotNull] ref string[]? sortedEntries, float remainingHeight)
     {
         var baseList = currentList!;
-        var useCompactFilePaths = AppConfig.Instance.UsePakCompactFilePaths.Get();
         GetPageFiles(baseList, (short)gridSortColumn, gridSortDir, ref sortedEntries);
         if (sortedEntries.Length == 0) return;
+        var style = ImGui.GetStyle();
+        var availableSize = ImGui.GetWindowWidth() - style.WindowPadding.X;
+        RenderFileGridEntries(baseList, sortedEntries, availableSize, remainingHeight);
+    }
+
+    private void RenderFileGridEntries(ListFileWrapper baseList, string[] sortedEntries, float availableSize, float remainingHeight, Action<string>? onFolderClick = null)
+    {
         previewGenerator ??= new(contentWorkspace, EditorWindow.CurrentWindow?.GLContext!, PakFilePaths);
 
         var style = ImGui.GetStyle();
         var btnSize = new Vector2(120 * UI.UIScale, 100 * UI.UIScale);
         var iconPadding = new Vector2(32, 14) * UI.UIScale;
-        var availableSize = ImGui.GetWindowWidth() - style.WindowPadding.X;
 
         ImGui.BeginChild("FileGrid"u8, new Vector2(availableSize, remainingHeight));
         if (jumpToPageTop) {
             ImGui.SetScrollY(0);
             jumpToPageTop = false;
         }
+        if (sortedEntries.Length == 0) {
+            ImGui.TextDisabled("Empty folder");
+            ImGui.EndChild();
+            pagination.displayedCount = 0;
+            return;
+        }
+        float innerWidth = MathF.Max(btnSize.X, ImGui.GetContentRegionAvail().X);
         int i = 0;
         var curX = 0f;
         ImGui.PushStyleVar(ImGuiStyleVar.ButtonTextAlign, new Vector2(0.5f, 1f));
         foreach (var file in sortedEntries.Skip(itemsPerPage * pagination.page).Take(itemsPerPage)) {
             ImGui.PushID(i);
             if (curX > 0) {
-                if (curX > availableSize - btnSize.X) {
+                if (curX > innerWidth - btnSize.X) {
                     curX = 0;
                 } else {
                     ImGui.SameLine();
@@ -586,7 +678,7 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
             var displayName = filename;
             if (displayName.Length >= 16) {
                 var ext = Path.GetExtension(displayName);
-                var nameEnd = 13 - ext.Length;
+                var nameEnd = Math.Clamp(13 - ext.Length, 1, filename.Length);
                 displayName = Path.GetFileName(filename)[0..nameEnd].ToString() + ".." + ext.ToString();
             }
             var pos = ImGui.GetCursorScreenPos();
@@ -625,7 +717,11 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
                 ImGui.SetItemTooltip(tt);
             }
             if (click) {
-                HandleFileClick(baseList, file);
+                if (onFolderClick != null && IsTreeFolder(file)) {
+                    onFolderClick(file);
+                } else {
+                    HandleFileClick(baseList, file);
+                }
             }
 
             ShowFileContextMenu(file, _bookmarks.User.IsBookmarked(Workspace.Config.Game.name, file), true);
@@ -876,7 +972,7 @@ public partial class PakBrowser(ContentWorkspace contentWorkspace, string[]? pak
             if (Path.HasExtension(file)) {
                 if (ImguiHelpers.SelectableItemMultiColor("##JumpToContainingFolder", AppIcons.SIC_FolderContain, "Jump to Containing Folder", [Colors.IconPrimary, Colors.IconSecondary])) {
                     string currFolder = Path.GetDirectoryName(file)!;
-                    _currentDir = PathUtils.NormalizeFilepath(currFolder);
+                    CurrentDir = PathUtils.NormalizeFilepath(currFolder);
                 }
             }
             if (showSort) {

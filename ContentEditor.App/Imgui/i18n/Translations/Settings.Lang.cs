@@ -22,6 +22,7 @@ public static partial class Lang
         public static readonly FixedString Section_Cache = "Cache";
         public static readonly FixedString Section_BundleDefaults = "Default Bundle Settings";
         public static readonly FixedString Section_Fields = "Fields";
+        public static readonly FixedString Section_PakFileBrowser = "PAK File Browser";
         public static readonly FixedString Section_FPS = "FPS";
         public static readonly FixedString Section_DateTime = "Date & Time";
         public static readonly FixedString Section_Lang = "Language";
@@ -118,6 +119,8 @@ public static partial class Lang
         public static readonly TextTooltip FontSize = new TextTooltip("UI Font Size", "The default font size for drawing text.");
         public static readonly TextTooltip MaxUnpackThreads = new TextTooltip("Max unpack threads", "The maximum number of threads to be used when unpacking.\nThe actual thread count is determined automatically by the .NET runtime.");
         public static readonly TextTooltip AutoExpand = new TextTooltip("Auto-expand field count", "RSZ object fields with less than the defined number of fields will initially auto expand.");
+        public static readonly TextTooltip PakTreeExpandMaxDepth = new TextTooltip("Tree Expand All Max Depth", "Maximum subfolder depth expanded by 'Expand all' or Shift+clicking a folder chevron in Tree List View.");
+        public static readonly TextTooltip PakTreeExpandMaxDirs = new TextTooltip("Tree Expand All Max Directories", "Maximum total number of directories expanded in a single 'Expand all' or multi-select expand operation in Tree List View.");
         public static readonly TextTooltip MaxFPS = new TextTooltip("Max FPS", "The maximum FPS for rendering.");
         public static readonly TextTooltip MaxFPSBackground = new TextTooltip("Max FPS in background", "The maximum FPS when the editor window is not focused.");
         public static readonly TextTooltip ClockFormat = new TextTooltip("12-hour Clock", "Switch the time format from 24-hour to 12-hour clock.");
