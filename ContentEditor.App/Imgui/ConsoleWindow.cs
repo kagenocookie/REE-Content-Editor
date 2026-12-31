@@ -100,7 +100,7 @@ public class ConsoleWindow : IWindowHandler, IKeepEnabledWhileSaving
             ImguiHelpers.VerticalSeparator();
             ImGui.SameLine();
             ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
-            AppImguiHelpers.ClearableInputText("##Filter"u8, "Filter log entries", ref filter);
+            AppImguiHelpers.ClearableInputText("##Filter"u8, UiText.T("Filter log entries"), ref filter);
             ImGui.Spacing();
             ImGui.Separator();
             ImGui.BeginChild("Content");

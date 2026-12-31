@@ -63,17 +63,17 @@ public partial class BundleNameInputDialog : IWindowHandler
 
         ImGui.Spacing();
         ImGui.Spacing();
-        ImGui.InputText("Name", ref input, 300);
+        ImGui.InputText(UiText.Label("Name"), ref input, 300);
         input = input.Trim();
         var valid = validationRegex.IsMatch(input);
         if (!valid) {
-            ImGui.TextColored(Colors.Error, "Chosen name contains invalid characters");
+            ImGuiT.TextColored(Colors.Error, "Chosen name contains invalid characters");
         } else {
             var workspace = EditorWindow.CurrentWindow?.Workspace;
             if (workspace != null) {
                 var existing = workspace.BundleManager.GetBundle(input, null);
                 if (existing != null) {
-                    ImGui.TextColored(Colors.Note, "Bundle already exists and will be updated.");
+                    ImGuiT.TextColored(Colors.Note, "Bundle already exists and will be updated.");
                 }
             }
         }
@@ -83,13 +83,13 @@ public partial class BundleNameInputDialog : IWindowHandler
         ImGui.Spacing();
         ImGui.Spacing();
         if (!valid) ImGui.BeginDisabled();
-        if (ImGui.Button("Confirm", new Vector2(modalSize.X / 2 - 12, btnHeight))) {
+        if (ImGui.Button(UiText.Label("Confirm"), new Vector2(modalSize.X / 2 - 12, btnHeight))) {
             OnConfirmed.Invoke(input);
             EditorWindow.CurrentWindow?.CloseSubwindow(this);
         }
         if (!valid) ImGui.EndDisabled();
         ImGui.SameLine();
-        if (ImGui.Button("Cancel", new Vector2(modalSize.X / 2 - 12, btnHeight))) {
+        if (ImGui.Button(UiText.Label("Cancel"), new Vector2(modalSize.X / 2 - 12, btnHeight))) {
             OnCancelled?.Invoke();
             EditorWindow.CurrentWindow?.CloseSubwindow(this);
         }

@@ -17,13 +17,13 @@ public class EmbeddedResourceLinkFieldEditor : IObjectUIHandler
         var field = context.GetEntityField<ResourceLinkCustomField>()!;
         var workspace = context.GetWorkspace();
         if (entity == null || workspace == null) {
-            ImGui.TextColored(Colors.Error, $"{field.Field.label} field requires a valid item entity and workspace");
+            ImGuiT.TextColoredFormatted(Colors.Error, $"{field.Field.label} field requires a valid item entity and workspace");
             return;
         }
 
         var path = workspace.Env.GetResourcePath(field.GetPath(entity)).ToString();
         if (string.IsNullOrEmpty(path)) {
-            ImGui.Text(context.label + ": No resource");
+            ImGui.Text(context.label + UiText.T(": No resource"));
             if (file != null) {
                 context.ClearChildren();
                 file = null;
@@ -32,7 +32,7 @@ public class EmbeddedResourceLinkFieldEditor : IObjectUIHandler
         }
 
         if (entity == null || workspace == null) {
-            ImGui.TextColored(Colors.Error, $"{field.Field.label} field requires a valid item entity and workspace");
+            ImGuiT.TextColoredFormatted(Colors.Error, $"{field.Field.label} field requires a valid item entity and workspace");
             return;
         }
         if (file == null || file.ResourcePath == null || !file.ResourcePath.Equals(path, StringComparison.InvariantCultureIgnoreCase)) {
@@ -42,7 +42,7 @@ public class EmbeddedResourceLinkFieldEditor : IObjectUIHandler
             }
 
             if (!workspace.ResourceManager.TryResolveGameFile(path, out file)) {
-                ImGui.TextColored(Colors.Warning, "Could not resolve file " + path);
+                ImGui.TextColored(Colors.Warning, UiText.T("Could not resolve file ") + path);
                 return;
             }
         }
@@ -58,7 +58,7 @@ public class EmbeddedResourceLinkFieldEditor : IObjectUIHandler
 
         ImGui.Text(field.Field.label);
         ImGui.SameLine();
-        if (ImGui.Button("Open in new window")) {
+        if (ImGui.Button(UiText.Label("Open in new window"))) {
             EditorWindow.CurrentWindow?.AddFileEditor(file);
         }
         ImguiHelpers.BeginRect();

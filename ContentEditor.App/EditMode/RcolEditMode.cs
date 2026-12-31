@@ -42,7 +42,7 @@ public class RcolEditMode : EditModeHandler
         if (Target is RequestSetColliderComponent rcolTarget) {
             var storedSuggestions = rcolTarget.StoredResources?.ToArray() ?? [];
             if (storedSuggestions.Length > 0) {
-                if (ImguiHelpers.ValueCombo("Component Files", storedSuggestions, storedSuggestions, ref rcolPath)) {
+                if (ImguiHelpers.ValueCombo(UiText.Label("Component Files"), storedSuggestions, storedSuggestions, ref rcolPath)) {
                     AppConfig.Settings.RecentRcols.AddRecent(Scene.Workspace.Game, rcolPath);
                     filePicker?.ResetState();
                 }

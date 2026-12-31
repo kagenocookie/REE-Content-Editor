@@ -41,7 +41,7 @@ public class ChainEditMode : EditModeHandler
         filePicker.ShowUI();
 
         if (Target is Chain component && !string.IsNullOrEmpty(component.ChainAsset)) {
-            if (ImGui.Button("Use Stored Chain File") || string.IsNullOrEmpty(filePath)) {
+            if (ImGui.Button(UiText.Label("Use Stored Chain File")) || string.IsNullOrEmpty(filePath)) {
                 AppConfig.Settings.RecentChains.AddRecent(Scene.Workspace.Game, filePath);
                 filePath = component.ChainAsset;
             }
@@ -119,7 +119,7 @@ public class ChainEditMode : EditModeHandler
                     }
                     clspComp?.SetOverrideFile(file.GetFile<ClspFile>());
                 } else {
-                    ImGui.TextColored(Colors.Warning, "CLSP file not found");
+                    ImGuiT.TextColored(Colors.Warning, "CLSP file not found");
                 }
             } else {
                 clspComp?.ClearOverrideFile();

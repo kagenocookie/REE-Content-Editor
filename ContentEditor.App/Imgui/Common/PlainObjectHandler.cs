@@ -66,9 +66,9 @@ public class LazyPlainObjectHandler(Type type) : IObjectUIHandler
     {
         var instance = context.GetRaw();
         if (instance == null) {
-            ImGui.Text($"{context.label}: NULL");
+            ImGuiT.TextFormatted($"{context.label}: NULL");
             ImGui.PushID(context.label);
-            if (ImguiHelpers.SameLine() && ImGui.Button("Create")) {
+            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Create"))) {
                 UndoRedo.RecordSet(context, WindowHandlerFactory.Instantiate(context, Type));
                 context.AddDefaultHandler();
             }

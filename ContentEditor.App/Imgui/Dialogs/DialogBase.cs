@@ -37,13 +37,13 @@ public abstract class DialogBase(string title)
             TriggerShow();
         }
         if (Closable) {
-            isOpen = ImGui.BeginPopupModal(title, ref isOpen);
+            isOpen = ImGui.BeginPopupModal(UiText.Label(title), ref isOpen);
             if (!isOpen) {
                 return true;
             }
 
         } else {
-            isOpen = ImGui.BeginPopupModal(title);
+            isOpen = ImGui.BeginPopupModal(UiText.Label(title));
         }
         if (isOpen) {
             var close = Show();
@@ -65,7 +65,7 @@ public abstract class DialogBase(string title)
 
     public void TriggerShow()
     {
-        ImGui.OpenPopup(title);
+        ImGui.OpenPopup(UiText.Label(title));
         isOpen = true;
     }
 

@@ -212,7 +212,7 @@ public class ResourcePathPicker : IObjectUIHandler
         }
 
         if (ImGui.BeginPopupContextItem()) {
-            if (!string.IsNullOrWhiteSpace(pendingPath) && ImGui.Selectable("Open file")) {
+            if (!string.IsNullOrWhiteSpace(pendingPath) && ImGui.Selectable(UiText.Label("Open file"))) {
                 ImGui.CloseCurrentPopup();
                 if (workspace.ResourceManager.TryResolveGameFile(currentPath, out var newFileHandle)) {
                     EditorWindow.CurrentWindow?.AddFileEditor(newFileHandle);
@@ -220,7 +220,7 @@ public class ResourcePathPicker : IObjectUIHandler
                     Logger.Error("Failed to load file: " + currentPath);
                 }
             }
-            if (!string.IsNullOrWhiteSpace(pendingPath) && ImGui.Selectable("Extract file ...")) {
+            if (!string.IsNullOrWhiteSpace(pendingPath) && ImGui.Selectable(UiText.Label("Extract file ..."))) {
                 ImGui.CloseCurrentPopup();
                 var resolvedPath = workspace.Env.ResolveFilepath(currentPath);
                 if (resolvedPath == null) {
@@ -254,7 +254,7 @@ public class ResourcePathPicker : IObjectUIHandler
                     }
                 }
             }
-            if (ImGui.Selectable("Find files ...")) {
+            if (ImGui.Selectable(UiText.Label("Find files ..."))) {
                 var exts = fileFilters ?? [];
                 var extRegex = string.Join("|", exts.SelectMany(e => e.extensions).Distinct()).Replace(".*", "");
                 if (exts.Length == 0) {
@@ -287,9 +287,9 @@ public class ResourcePathPicker : IObjectUIHandler
                 if (ImGui.BeginPopup("Suggestions"u8)) {
                     ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
                     if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
-                    ImGui.InputTextWithHint("##Filter"u8, $"{AppIcons.Search} Filter", ref searchFilter, 100);
+                    ImGui.InputTextWithHint("##Filter"u8, UiText.F($"{AppIcons.Search} Filter"), ref searchFilter, 100);
 
-                    ImGui.SeparatorText("Suggestions from active bundle"u8);
+                    ImGui.SeparatorText(UiText.Utf8("Suggestions from active bundle"));
                     ImGui.SetNextWindowSizeConstraints(new Vector2(0, 0), new Vector2(float.MaxValue, 600));
                     ImGui.BeginChild("##contents"u8, new Vector2(0, 0), ImGuiChildFlags.AutoResizeY);
                     bool matchedAny = false;
@@ -309,7 +309,7 @@ public class ResourcePathPicker : IObjectUIHandler
                         if (isCurrent && ImGui.IsWindowAppearing()) ImGui.SetScrollHereY();
                     }
                     if (!matchedAny) {
-                        ImGui.TextColored(Colors.Faded, "No matching results"u8);
+                        ImGui.TextColored(Colors.Faded, UiText.Utf8("No matching results"));
                     }
                     ImGui.EndChild();
                     ImGui.EndPopup();
@@ -318,11 +318,11 @@ public class ResourcePathPicker : IObjectUIHandler
         }
 
         if (!flags.HasFlag(PathPickerFlags.NoConfirmation) && pendingPath != currentPath && (!string.IsNullOrEmpty(pendingPath) || !string.IsNullOrEmpty(currentPath))) {
-            if (ImGui.Button("Update path")) {
+            if (ImGui.Button(UiText.Label("Update path"))) {
                 currentPath = pendingPath;
                 changed = true;
             }
-            if (ImguiHelpers.SameLine() && ImGui.Button("Cancel change")) {
+            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Cancel change"))) {
                 pendingPath = currentPath ?? "";
                 changed = true;
             }
@@ -331,14 +331,14 @@ public class ResourcePathPicker : IObjectUIHandler
         // validate resource file paths
         if (flags.HasFlag(PathPickerFlags.IsPathForIngame) && !flags.HasFlag(PathPickerFlags.UseTargetPath)) {
             if ((Path.IsPathFullyQualified(pendingPath) || PathUtils.ParseFileFormat(pendingPath).version != -1 || pendingPath.Contains("natives/"))) {
-                ImGui.TextColored(Colors.Warning, "The given file path may not resolve properly ingame.\nEnsure it's an internal path (without the natives/stm/ part and no file extension version)");
+                ImGuiT.TextColored(Colors.Warning, "The given file path may not resolve properly ingame.\nEnsure it's an internal path (without the natives/stm/ part and no file extension version)");
             }
         }
 
         if (!flags.HasFlag(PathPickerFlags.DisableFormatWarning) && formats.Length > 0 && fileFilters?.Length > 0 && !string.IsNullOrEmpty(currentPath)) {
             var parsed = PathUtils.ParseFileFormat(pendingPath);
             if (!formats.Contains(parsed.format)) {
-                ImGui.TextColored(Colors.Warning, "The file may be an incorrect type. Expected file types: " + string.Join(", ", fileFilters.SelectMany(x => x.extensions)).Replace(".*", ""));
+                ImGui.TextColored(Colors.Warning, UiText.T("The file may be an incorrect type. Expected file types: ") + string.Join(", ", fileFilters.SelectMany(x => x.extensions)).Replace(".*", ""));
             }
         }
 
@@ -455,7 +455,7 @@ public class ResourcePathPicker : IObjectUIHandler
             }
 
             if (useNewTargetPath) {
-                workspace.UI.ShowMessage($"Saved as new file to bundle with target path:\n{targetFilepath}\nPath can be modified through the Bundle Manager");
+                workspace.UI.ShowMessage(UiText.F($"Saved as new file to bundle with target path:\n{targetFilepath}\nPath can be modified through the Bundle Manager"));
             }
 
             if (!bundle.ContainsResource(targetFilepath)) {

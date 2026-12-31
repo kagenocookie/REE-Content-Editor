@@ -11,16 +11,16 @@ public class EntityStringFieldEditor : IObjectUIHandler
         var entity = context.GetOwnerEntity();
         var field = context.GetEntityField<StringCustomField>()!;
         if (entity == null) {
-            ImGui.TextColored(Colors.Error, context.label + ": Entity not found");
+            ImGui.TextColored(Colors.Error, context.label + UiText.T(": Entity not found"));
             return;
         }
         var data = entity.Get<StringResource>(field);
         if (data == null) {
             var ws = context.GetWorkspace()!;
             if (!field.Field.IsRequired) {
-                ImGui.Text(context.label + ": NULL");
+                ImGui.Text(context.label + UiText.T(": NULL"));
                 ImGui.SameLine();
-                if (ImGui.Button("Add")) {
+                if (ImGui.Button(UiText.Label("Add"))) {
                     data = new StringResource(field.Field.Config, "");
                     ws.ResourceManager.UpdateEntityField(entity, field.Field.name, data);
                 }
@@ -40,7 +40,7 @@ public class EntityStringFieldEditor : IObjectUIHandler
         if (field.Regex != null) {
             var isValid = field.Regex.IsMatch(text);
             if (!isValid) {
-                ImGui.TextColored(Colors.Error, "Invalid text - it should match the regex pattern: " + field.Regex);
+                ImGui.TextColored(Colors.Error, UiText.T("Invalid text - it should match the regex pattern: ") + field.Regex);
                 if (field.RegexDescription != null) {
                     ImGui.TextColored(Colors.Error, field.RegexDescription);
                 }

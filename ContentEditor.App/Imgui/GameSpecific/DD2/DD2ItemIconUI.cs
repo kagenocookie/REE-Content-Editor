@@ -17,7 +17,7 @@ public sealed class DD2ItemIconUI : IObjectUIHandler
         var data = entity?.Get<RSZObjectResource>("data");
         var workspace = context.GetWorkspace();
         if (entity == null || data == null || workspace == null) {
-            ImGui.TextColored(Colors.Error, $"{field} field requires a valid item entity and workspace");
+            ImGuiT.TextColoredFormatted(Colors.Error, $"{field} field requires a valid item entity and workspace");
             return;
         }
 
@@ -28,7 +28,7 @@ public sealed class DD2ItemIconUI : IObjectUIHandler
             var sequenceId = iconNo / 1000;
             var patternId = iconNo % 1000;
             if (sequenceId >= 10 || patternId >= 100) {
-                ImGui.TextColored(Colors.Error, $"Invalid IconNo {iconNo} for presumed vanilla item");
+                ImGuiT.TextColoredFormatted(Colors.Error, $"Invalid IconNo {iconNo} for presumed vanilla item");
                 return;
             }
             var texture = context.GetChildValue<Texture>();
@@ -53,7 +53,7 @@ public sealed class DD2ItemIconUI : IObjectUIHandler
             ImGui.Text(context.label);
             if (workspace != null && field != null) {
                 ImGui.SameLine();
-                if (ImGui.Button("Add custom icon")) {
+                if (ImGui.Button(UiText.Label("Add custom icon"))) {
                     UndoRedo.RecordSet(context, new ItemIconResource(field.Config) { data = new() { IconTexture = "" }});
                     if (iconNo != entity.Id) {
                         UndoRedo.RecordCallbackSetter(null, data.Instance, (ushort)data.Instance.GetFieldValue("_IconNo")!, (ushort)entity.Id, (d, v) => d.SetFieldValue("_IconNo", v));
@@ -72,7 +72,7 @@ public sealed class DD2ItemIconUI : IObjectUIHandler
         );
         texHandler.ShowUI();
 
-        if (ImGui.Button("Remove custom icon")) {
+        if (ImGui.Button(UiText.Label("Remove custom icon"))) {
             UndoRedo.RecordSet<object?>(context, null);
             return;
         }
@@ -83,7 +83,7 @@ public sealed class DD2ItemIconUI : IObjectUIHandler
             if (texPath != null && (texture == null || texture.Path?.Contains(texPath) != true)) {
                 texture?.Dispose();
                 if (!workspace.ResourceManager.TryResolveGameFile(texPath, out var texhandle)) {
-                    ImGui.TextColored(Colors.Danger, "Texture not found");
+                    ImGuiT.TextColored(Colors.Danger, "Texture not found");
                     return;
                 }
 
@@ -101,10 +101,10 @@ public sealed class DD2ItemIconUI : IObjectUIHandler
             var v0_2 = v0;
             var v1 = new Vector2(instance.data.IconRect.w, instance.data.IconRect.h);
             var v1_2 = v1;
-            if (ImGui.DragFloat2("Margin Left/Top", ref v0_2, 0.15f, 0, texture.Width)) {
+            if (ImGui.DragFloat2(UiText.Label("Margin Left/Top"), ref v0_2, 0.15f, 0, texture.Width)) {
                 UndoRedo.RecordCallbackSetter(context, instance.data, v0, v0_2, (d, v) => {d.IconRect.x = (int)Math.Round(v.X); d.IconRect.y = (int)Math.Round(v.Y); }, $"{context.GetHashCode()}_icon1");
             }
-            if (ImGui.DragFloat2("Width/Height", ref v1_2, 0.15f, 0, texture.Height)) {
+            if (ImGui.DragFloat2(UiText.Label("Width/Height"), ref v1_2, 0.15f, 0, texture.Height)) {
                 UndoRedo.RecordCallbackSetter(context, instance.data, v1, v1_2, (d, v) => {d.IconRect.w = (int)Math.Round(v.X); d.IconRect.h = (int)Math.Round(v.Y); }, $"{context.GetHashCode()}_icon2");
             }
 
