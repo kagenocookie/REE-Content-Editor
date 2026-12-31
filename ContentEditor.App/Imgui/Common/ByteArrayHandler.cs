@@ -22,7 +22,7 @@ public class ByteArrayHandler : IObjectUIHandler
         if (rows > 1) {
             show = ImguiHelpers.TreeNodeSuffix(context.label, "Byte array");
             ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Copy as HEX"))) {
+            if (ImGuiT.Button("Copy as HEX")) {
                 var str = new StringBuilder(len * 3);
                 foreach (var b in data) {
                     str.Append(b.ToString("X2")).Append(' ');
@@ -32,7 +32,7 @@ public class ByteArrayHandler : IObjectUIHandler
         } else {
             ImGui.Text(context.label);
             ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Copy as HEX"))) {
+            if (ImGuiT.Button("Copy as HEX")) {
                 var str = new StringBuilder(len * 3);
                 foreach (var b in data) {
                     str.Append(b.ToString("X2")).Append(' ');

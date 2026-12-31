@@ -22,4 +22,5 @@ public static class ImGuiT
     public static void SetItemTooltipFormatted(FormattableString text) => ImGui.SetItemTooltip(UiText.F(text));
     public static void TextColored(Vector4 color, string text) => ImGui.TextColored(color, UiText.T(text));
     public static void TextColoredFormatted(Vector4 color, FormattableString text) => ImGui.TextColored(color, UiText.F(text));
+    public static bool Button(string text) => ImGui.Button(UiText.LabelUtf8(text));
 }

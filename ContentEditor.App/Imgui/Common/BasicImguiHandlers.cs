@@ -235,12 +235,12 @@ public class ConfirmedStringFieldHandler : Singleton<ConfirmedStringFieldHandler
             UndoRedo.RecordSet(context, context.Filter);
             UndoRedo.AttachClearState(context);
         } else if (context.Filter != curString) {
-            if (ImGui.Button(UiText.Label("Confirm"))) {
+            if (ImGuiT.Button("Confirm")) {
                 UndoRedo.RecordSet(context, context.Filter);
                 UndoRedo.AttachClearState(context);
             }
             ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Cancel"))) {
+            if (ImGuiT.Button("Cancel")) {
                 context.Filter = curString;
             }
         }

@@ -54,7 +54,7 @@ public class UvarExpressionGraph : IWorkspaceContainer, IWindowHandler
     {
         ImGui.Text(UiText.T("Edited Variable: ") + ContextHint);
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Consolidate node IDs"))) {
+        if (ImGuiT.Button("Consolidate node IDs")) {
             ConsolidateNodeIDs();
         }
         DrawNodes();

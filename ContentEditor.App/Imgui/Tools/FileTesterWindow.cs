@@ -109,7 +109,7 @@ public partial class FileTesterWindow : IWindowHandler
                     wordlistCache = null;
                 }
                 ImguiHelpers.InputScalar<uint>(UiText.Label("Tested hash"), ImGuiDataType.U32, ref testedHash);
-                if (!string.IsNullOrEmpty(wordlistFilepath) && ImGui.Button(UiText.Label("Find"))) {
+                if (!string.IsNullOrEmpty(wordlistFilepath) && ImGuiT.Button("Find")) {
                     if (testedHash == 2180083513) {
                         Logger.Info("Requested hash is an empty string's hash!");
                     } else {
@@ -159,7 +159,7 @@ public partial class FileTesterWindow : IWindowHandler
                 ImGui.DragInt(UiText.Label("Max integer ID"), ref hashGuessMaxValue);
                 ImguiHelpers.Tooltip("The highest ID number the string can have. All numbers from 0 to max will be attempted.");
 
-                if (ImGui.Button(UiText.Label("Execute"))) {
+                if (ImGuiT.Button("Execute")) {
                     var maxDigits = (int)Math.Ceiling(Math.Log10(hashGuessMaxValue));
                     var numFormatString = $"D0{maxDigits}";
                     var found = false;
@@ -177,7 +177,7 @@ public partial class FileTesterWindow : IWindowHandler
                 ImGui.TreePop();
             }
 
-            if (ImGui.Button(UiText.Label("Test RSZ field overrides"))) {
+            if (ImGuiT.Button("Test RSZ field overrides")) {
                 Logger.Info("Starting RSZ override test...");
 
                 Task.Run(() => {
@@ -220,7 +220,7 @@ public partial class FileTesterWindow : IWindowHandler
         ImGui.Checkbox(UiText.Label("Smoke test"), ref smokeTest);
 
         if (format != KnownFileFormats.Unknown || allFormats) {
-            if (ImGui.Button(UiText.Label("Execute"))) {
+            if (ImGuiT.Button("Execute")) {
                 KnownFileFormats[] formats = [format];
                 if (allFormats) {
                     var exts = Enum.GetValues<KnownFileFormats>().SelectMany(Workspace!.Env.GetFileExtensionsForFormat).ToArray();
@@ -250,16 +250,16 @@ public partial class FileTesterWindow : IWindowHandler
 
         if (!results.IsEmpty) {
             ImGui.SameLine();
-            if (cancellationTokenSource != null && ImGui.Button(UiText.Label("Stop"))) {
+            if (cancellationTokenSource != null && ImGuiT.Button("Stop")) {
                 cancellationTokenSource?.Cancel();
                 cancellationTokenSource = null;
             }
             ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Clear results"))) {
+            if (ImGuiT.Button("Clear results")) {
                 results.Clear();
             }
             ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Copy result summary"))) {
+            if (ImGuiT.Button("Copy result summary")) {
                 var str = string.Join("\n", results.OrderBy(r => r.Key.ToString()).Select(data => $"{data.Key}: {data.Value.success}/{data.Value.success + data.Value.fails.Count}"));
                 EditorWindow.CurrentWindow?.CopyToClipboard(str, "Copied!");
             }

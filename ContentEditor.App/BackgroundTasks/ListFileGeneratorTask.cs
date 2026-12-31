@@ -124,7 +124,7 @@ public class ListFileGeneratorTaskWindow : BaseWindowHandler
         ImGui.Separator();
         ImguiHelpers.FilterableCSharpEnumCombo(UiText.LabelUtf8("New override format"), ref _pendingFormat, ref formatFilter);
         if (_pendingFormat != KnownFileFormats.Unknown && !formatOverrides.Any(fo => fo.Item1 == _pendingFormat)) {
-            if (ImGui.Button(UiText.Label("Add"))) {
+            if (ImGuiT.Button("Add")) {
                 var exts = workspace.Env.GetFileExtensionsForFormat(_pendingFormat);
                 if (exts.Any() && workspace.Env.TryGetFileExtensionVersion(exts.First(), out var curv)) {
                     formatOverrides.Add((_pendingFormat, curv));
@@ -154,7 +154,7 @@ public class ListFileGeneratorTaskWindow : BaseWindowHandler
         ImGui.SameLine();
         AppImguiHelpers.InputFilepath(UiText.LabelUtf8("Add file"), ref additonalListInput);
         ImGui.Separator();
-        if (ImGui.Button(UiText.Label("Generate"))) {
+        if (ImGuiT.Button("Generate")) {
             MainLoop.Instance.BackgroundTasks.Queue(new ListFileGeneratorTask(workspace) {
                 Flags = options,
                 IncludeOtherGameLists = includeOtherGameLists,
@@ -165,7 +165,7 @@ public class ListFileGeneratorTaskWindow : BaseWindowHandler
             EditorWindow.CurrentWindow?.CloseSubwindow(this);
         }
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Cancel"))) {
+        if (ImGuiT.Button("Cancel")) {
             EditorWindow.CurrentWindow?.CloseSubwindow(this);
         }
     }

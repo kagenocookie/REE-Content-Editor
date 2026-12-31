@@ -494,7 +494,7 @@ internal class ChainNodeHandler : IObjectUIHandler
                 });
             }
 
-            if (ImGui.Button(UiText.Label("Align Limit Direction To Bone"))) {
+            if (ImGuiT.Button("Align Limit Direction To Bone")) {
                 var editor = context.FindHandlerInParents<ChainEditorBase>();
                 var group = context.FindValueInParentValues<ChainGroupBase>();
                 var selfIndex = group?.ChainNodes.ToList().IndexOf(instance) ?? -1;
@@ -528,7 +528,7 @@ internal class Chain2JiggleDataHandler : IObjectUIHandler
         var isChain2 = instance is Chain2JiggleData || context.parent?.Get<ChainNodeBase>() is Chain2Node;
         if (instance == null) {
             ImGui.Text(context.label + UiText.T(": NULL"));
-            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Create"))) {
+            if (ImguiHelpers.SameLine() && ImGuiT.Button("Create")) {
                 UndoRedo.RecordSet(context, isChain2 ? new Chain2JiggleData() : new ChainJiggleData(), mergeMode: UndoRedoMergeMode.NeverMerge);
             } else {
                 return;

@@ -65,7 +65,7 @@ public class JsonViewer : IWindowHandler
             ImGui.TextColored(Colors.Faded, targetFile.Filepath);
             if ((!string.IsNullOrEmpty(Json) || JsonNode != null) && targetFile.DiffHandler != null && targetFile.HandleType is FileHandleType.Bundle or FileHandleType.Disk or FileHandleType.LooseFile) {
                 Json ??= JsonNode!.ToJsonString(jsonOptions);
-                if (ImGui.Button(UiText.Label("Apply JSON patch"))) {
+                if (ImGuiT.Button("Apply JSON patch")) {
                     if (Json.TryDeserializeJson<JsonNode>(out var newJsonNoo, out var error)) {
                         try {
                             targetFile.DiffHandler.ApplyDiff(targetFile, newJsonNoo);
@@ -84,7 +84,7 @@ public class JsonViewer : IWindowHandler
                     }
                 }
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.Label("Load patch from file ..."))) {
+                if (ImGuiT.Button("Load patch from file ...")) {
                     PlatformUtils.ShowFileDialog((files) => {
                         if (files[0].TryDeserializeJsonFile<JsonNode>(out var newJson, out var error)) {
                             JsonNode = newJson;
@@ -96,7 +96,7 @@ public class JsonViewer : IWindowHandler
                     }, null, FileFilters.JsonFile);
                 }
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.Label("Compare to file ..."))) {
+                if (ImGuiT.Button("Compare to file ...")) {
                     var wnd = EditorWindow.CurrentWindow;
                     PlatformUtils.ShowFileDialog((files) => {
                         var file = files[0];

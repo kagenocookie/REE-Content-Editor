@@ -41,7 +41,7 @@ public class ChainEditMode : EditModeHandler
         filePicker.ShowUI();
 
         if (Target is Chain component && !string.IsNullOrEmpty(component.ChainAsset)) {
-            if (ImGui.Button(UiText.Label("Use Stored Chain File")) || string.IsNullOrEmpty(filePath)) {
+            if (ImGuiT.Button("Use Stored Chain File") || string.IsNullOrEmpty(filePath)) {
                 AppConfig.Settings.RecentChains.AddRecent(Scene.Workspace.Game, filePath);
                 filePath = component.ChainAsset;
             }

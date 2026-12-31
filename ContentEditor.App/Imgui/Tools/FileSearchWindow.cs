@@ -169,16 +169,16 @@ public class FileSearchWindow : IWindowHandler
             ImGui.Text(UiText.T("Query: ") + valueString);
             ImGuiT.Text("Search in progress...");
             ImGui.Text(UiText.T("Searched file count: ") + searchedFiles);
-            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Stop"))) {
+            if (ImguiHelpers.SameLine() && ImGuiT.Button("Stop")) {
                 cancellationTokenSource?.Cancel();
                 cancellationTokenSource = null;
             }
         } else if (!matches.IsEmpty) {
             ImGui.Separator();
             ImGuiT.TextFormatted($"Last search results: ({matches.Count} matches)");
-            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Clear"))) matches.Clear();
-            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Copy all matches"))) EditorWindow.CurrentWindow?.CopyToClipboard(string.Join("\n", matches));
-            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Copy filenames"))) EditorWindow.CurrentWindow?.CopyToClipboard(string.Join("\n", matches.Select(m => m.file).Distinct()));
+            if (ImguiHelpers.SameLine() && ImGuiT.Button("Clear")) matches.Clear();
+            if (ImguiHelpers.SameLine() && ImGuiT.Button("Copy all matches")) EditorWindow.CurrentWindow?.CopyToClipboard(string.Join("\n", matches));
+            if (ImguiHelpers.SameLine() && ImGuiT.Button("Copy filenames")) EditorWindow.CurrentWindow?.CopyToClipboard(string.Join("\n", matches.Select(m => m.file).Distinct()));
         } else {
             return;
         }
@@ -196,10 +196,10 @@ public class FileSearchWindow : IWindowHandler
                 ImGui.Text(displayLabel + " :  " + file);
             }
             ImGui.PushID(displayLabel + file);
-            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Copy"))) {
+            if (ImguiHelpers.SameLine() && ImGuiT.Button("Copy")) {
                 EditorWindow.CurrentWindow!.CopyToClipboard(displayLabel + " :  " + file, UiText.T("Copied!"));
             }
-            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Open"))) {
+            if (ImguiHelpers.SameLine() && ImGuiT.Button("Open")) {
                 if (isCurrent) {
                     EditorWindow.CurrentWindow!.OpenFiles([file]);
                 } else {
@@ -230,7 +230,7 @@ public class FileSearchWindow : IWindowHandler
             return;
         }
 
-        if (ImGui.Button(UiText.Label("Run search"))) {
+        if (ImGuiT.Button("Run search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var flags = rszSearchFlags;
@@ -385,7 +385,7 @@ public class FileSearchWindow : IWindowHandler
             return;
         }
 
-        if (ImGui.Button(UiText.Label("Run search"))) {
+        if (ImGuiT.Button("Run search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var flags = rszSearchFlags;
@@ -424,7 +424,7 @@ public class FileSearchWindow : IWindowHandler
             return;
         }
 
-        if (ImGui.Button(UiText.Label("Run search"))) {
+        if (ImGuiT.Button("Run search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var flags = rszSearchFlags;
@@ -541,7 +541,7 @@ public class FileSearchWindow : IWindowHandler
     {
         ImGui.InputText(UiText.Label("Query"), ref msgSearch, 100);
 
-        if (!string.IsNullOrEmpty(msgSearch) && ImGui.Button(UiText.Label("Search"))) {
+        if (!string.IsNullOrEmpty(msgSearch) && ImGuiT.Button("Search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var token = cancellationTokenSource.Token;
@@ -564,7 +564,7 @@ public class FileSearchWindow : IWindowHandler
 
         if (efxAttrType == EfxAttributeType.Unknown && string.IsNullOrEmpty(efxSearch)) return;
 
-        if (ImGui.Button(UiText.Label("Search"))) {
+        if (ImGuiT.Button("Search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var token = cancellationTokenSource.Token;
@@ -586,7 +586,7 @@ public class FileSearchWindow : IWindowHandler
 
         if (uvarKind == Variable.TypeKind.Unknown && string.IsNullOrEmpty(uvarSearch)) return;
 
-        if (ImGui.Button(UiText.Label("Search"))) {
+        if (ImGuiT.Button("Search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var token = cancellationTokenSource.Token;
@@ -607,7 +607,7 @@ public class FileSearchWindow : IWindowHandler
 
         if (string.IsNullOrEmpty(motSearch)) return;
 
-        if (ImGui.Button(UiText.Label("Search"))) {
+        if (ImGuiT.Button("Search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var token = cancellationTokenSource.Token;
@@ -628,7 +628,7 @@ public class FileSearchWindow : IWindowHandler
 
         if (string.IsNullOrEmpty(guiSearch)) return;
 
-        if (ImGui.Button(UiText.Label("Search"))) {
+        if (ImGuiT.Button("Search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var token = cancellationTokenSource.Token;
@@ -650,7 +650,7 @@ public class FileSearchWindow : IWindowHandler
 
         if (string.IsNullOrEmpty(mdf2Search)) return;
 
-        if (ImGui.Button(UiText.Label("Search"))) {
+        if (ImGuiT.Button("Search")) {
             matches.Clear();
             cancellationTokenSource = new();
             var token = cancellationTokenSource.Token;

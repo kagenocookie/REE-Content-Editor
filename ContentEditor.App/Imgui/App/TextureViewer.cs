@@ -701,7 +701,7 @@ public class TextureViewer : IWindowHandler, IDisposable, IFileHandleReferenceHo
                 string suffix = GetTextureTypeSuffix(texture.Path);
                 bool isKnownTextureType = ShowTextureTypeUI(suffix, previewOnly: true);
                 using (var _ = ImguiHelpers.Disabled(!isKnownTextureType)) {
-                    if (ImGui.Button(UiText.Label("Channel Breakdown"))) {
+                    if (ImGuiT.Button("Channel Breakdown")) {
                         ImGui.OpenPopup("ChannelBreakdownPopup");
                     }
                 }

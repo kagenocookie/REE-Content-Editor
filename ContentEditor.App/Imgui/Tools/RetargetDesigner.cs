@@ -138,12 +138,12 @@ public class RetargetDesigner : BaseWindowHandler
             ImGui.TreePop();
         }
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Reload configs"))) {
+        if (ImGuiT.Button("Reload configs")) {
             remaps = null;
             remapOptions = null;
         }
         ImGui.SameLine();
-        var createNew = ImGui.Button(UiText.Label("Create new config"));
+        var createNew = ImGuiT.Button("Create new config");
         if (remaps == null) {
             remaps = RetargetDesigner.LoadRetargetingConfigs();
         }
@@ -201,16 +201,16 @@ public class RetargetDesigner : BaseWindowHandler
     {
         if (selectedRemap == null || mesh1?.NativeMesh.BoneData == null || mesh2?.NativeMesh.BoneData == null) return false;
 
-        if (ImGui.Button(UiText.Label("Force refresh"))) {
+        if (ImGuiT.Button("Force refresh")) {
             forceRefreshConfig = true;
         }
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Copy as JSON"))) {
+        if (ImGuiT.Button("Copy as JSON")) {
             var data = JsonSerializer.Serialize(selectedRemap, JsonConfig.jsonOptionsIncludeFields);
             EditorWindow.CurrentWindow!.CopyToClipboard(data);
         }
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Auto-compute Transformation Matrices"))) {
+        if (ImGuiT.Button("Auto-compute Transformation Matrices")) {
             ComputeTranforms(selectedRemap, mesh1, mesh2);
         }
 

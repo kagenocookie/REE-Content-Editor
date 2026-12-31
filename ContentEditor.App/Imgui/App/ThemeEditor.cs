@@ -63,7 +63,7 @@ public class ThemeEditor : IWindowHandler
         }
         ImguiHelpers.Tooltip("Save");
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Open IMGUI Test Window"))) {
+        if (ImGuiT.Button("Open IMGUI Test Window")) {
             EditorWindow.CurrentWindow?.AddUniqueSubwindow(new ImguiTestWindow());
         }
         var theme = AppConfig.Instance.Theme.Get();

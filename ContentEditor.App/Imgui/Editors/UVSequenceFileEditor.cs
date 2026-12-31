@@ -166,10 +166,10 @@ public sealed class UVSequenceFileEditor : FileEditor, IWorkspaceContainer, IDis
             ImguiHelpers.Tooltip("Order: RowMajor fills left-to-right then top-to-bottom. ColumnMajor fills top-to-bottom then left-to-right.");
             ImGui.Checkbox(UiText.Label("Automatically re-arrange"), ref autoRearrange);
 
-            if (autoRearrange ? changed : ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Re-arrange"))) {
+            if (autoRearrange ? changed : ImguiHelpers.SameLine() && ImGuiT.Button("Re-arrange")) {
                 Rearrange(sequence);
             }
-            if (ImguiHelpers.SameLine() && ImGui.Button(UiText.Label("Reset"))) {
+            if (ImguiHelpers.SameLine() && ImGuiT.Button("Reset")) {
                 Infer(sequence);
             }
         }

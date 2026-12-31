@@ -236,7 +236,7 @@ public class LuaScriptEditor : FileEditor
         ImguiHelpers.Tooltip("Re-scan scripts folder");
         ImGui.SameLine();
 
-        if (ImGui.Button(UiText.LabelUtf8("Execute Script"))) {
+        if (ImGuiT.Button("Execute Script")) {
             var lua = LuaWrapper.Create(Workspace, EditorWindow.CurrentWindow);
             lua.Run(Script.Script);
         }

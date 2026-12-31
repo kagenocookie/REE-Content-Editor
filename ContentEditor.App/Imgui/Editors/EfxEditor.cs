@@ -408,7 +408,7 @@ public class EfxAttributeListEditor : DictionaryListImguiHandler<EfxAttributeTyp
         protected override void HandleContextMenu(UIContext context)
         {
             if (ImGui.BeginPopupContextItem(context.label)) {
-                if (ImGui.Button(UiText.Label("Delete"))) {
+                if (ImGuiT.Button("Delete")) {
                     var list = context.parent!.Get<List<EFXAttribute>>();
                     UndoRedo.RecordListRemove(context.parent, list, context.Get<EFXAttribute>(), null, 1);
                     ImGui.CloseCurrentPopup();
@@ -493,7 +493,7 @@ public class EfxExpressionAttributeEditor : IObjectUIHandler
         context.ShowChildrenUI();
         var data = (IExpressionAttribute)attr;
         if (data.Expression == null) {
-            if (ImGui.Button(UiText.Label("Create expression"))) {
+            if (ImGuiT.Button("Create expression")) {
                 data.Expression = new(attr.Version);
             }
             return;
@@ -509,7 +509,7 @@ public class EfxExpressionAttributeEditor : IObjectUIHandler
 
         if (attr is IMaterialExpressionAttribute matExpr) {
             if (matExpr.MaterialExpressions == null) {
-                if (ImGui.Button(UiText.Label("Create material expressions"))) {
+                if (ImGuiT.Button("Create material expressions")) {
                     var newExpr = new EFXMaterialExpressionList(efx.Header.Version);
                     UndoRedo.RecordCallbackSetter(
                         context, matExpr, null, newExpr,

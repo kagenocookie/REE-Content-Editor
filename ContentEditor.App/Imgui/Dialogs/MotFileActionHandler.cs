@@ -247,7 +247,7 @@ internal class MotFileActionHandler(IObjectUIHandler inner) : IObjectUIHandler
                 ImGui.Separator();
                 ImGui.Spacing();
                 if (replacedFile == newFile) {
-                    if (ImGui.Button(UiText.Label("Close"))) {
+                    if (ImGuiT.Button("Close")) {
                         keepShowing = false;
                     }
                 } else {

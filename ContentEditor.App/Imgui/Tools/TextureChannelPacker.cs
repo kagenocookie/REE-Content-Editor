@@ -252,7 +252,7 @@ public class TextureChannelPacker : IWindowHandler, IDisposable
             ImGuiT.SeparatorText("Saving");
 
             var leftEdge = ImGui.GetCursorPosX();
-            var save1 = ImGui.Button(UiText.Label("Save As ..."));
+            var save1 = ImGuiT.Button("Save As ...");
             ImguiHelpers.Tooltip("Save the current texture to a standard file format");
             if (save1) {
                 PlatformUtils.ShowSaveFileDialog((outpath) => MainLoop.Instance.InvokeFromUIThread(() => {
@@ -268,7 +268,7 @@ public class TextureChannelPacker : IWindowHandler, IDisposable
                 }), filters: FileFilters.TextureFile);
             }
             ImGui.SameLine();
-            var save2 = ImGui.Button(UiText.Label("Convert ..."));
+            var save2 = ImGuiT.Button("Convert ...");
             ImguiHelpers.Tooltip("Save the current texture to the selected .tex file format");
             if (save2) {
                 var ver = TexFile.GetFileExtension(convertTemplateConfig);

@@ -53,7 +53,7 @@ public sealed class DD2ItemIconUI : IObjectUIHandler
             ImGui.Text(context.label);
             if (workspace != null && field != null) {
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.Label("Add custom icon"))) {
+                if (ImGuiT.Button("Add custom icon")) {
                     UndoRedo.RecordSet(context, new ItemIconResource(field.Config) { data = new() { IconTexture = "" }});
                     if (iconNo != entity.Id) {
                         UndoRedo.RecordCallbackSetter(null, data.Instance, (ushort)data.Instance.GetFieldValue("_IconNo")!, (ushort)entity.Id, (d, v) => d.SetFieldValue("_IconNo", v));
@@ -72,7 +72,7 @@ public sealed class DD2ItemIconUI : IObjectUIHandler
         );
         texHandler.ShowUI();
 
-        if (ImGui.Button(UiText.Label("Remove custom icon"))) {
+        if (ImGuiT.Button("Remove custom icon")) {
             UndoRedo.RecordSet<object?>(context, null);
             return;
         }

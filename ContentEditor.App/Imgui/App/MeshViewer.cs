@@ -2083,7 +2083,7 @@ internal class MeshViewerContext(MeshViewer viewer, UIContext ui, FileHandle fil
             }
 
             if (mesh.NativeMesh.MaterialNames.Count < mdfMats.Count && !string.IsNullOrEmpty(mdfSource)) {
-                if (ImGui.Button(UiText.Label("Add missing materials from selected MDF2"))) {
+                if (ImGuiT.Button("Add missing materials from selected MDF2")) {
                     AlignMatNamesToMdf();
                 }
             }

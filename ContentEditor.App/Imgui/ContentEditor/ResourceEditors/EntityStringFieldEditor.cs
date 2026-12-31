@@ -20,7 +20,7 @@ public class EntityStringFieldEditor : IObjectUIHandler
             if (!field.Field.IsRequired) {
                 ImGui.Text(context.label + UiText.T(": NULL"));
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.Label("Add"))) {
+                if (ImGuiT.Button("Add")) {
                     data = new StringResource(field.Field.Config, "");
                     ws.ResourceManager.UpdateEntityField(entity, field.Field.name, data);
                 }

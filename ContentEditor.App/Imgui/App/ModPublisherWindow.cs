@@ -41,12 +41,12 @@ public class ModPublisherWindow : IWindowHandler
         ImGui.Text(UiText.T("Description: ") + bundle.Description);
         ImGui.Text(UiText.T("Created at: ") + bundle.CreatedAt);
 
-        if (ImGui.Button(UiText.Label("Edit metadata"))) {
+        if (ImGuiT.Button("Edit metadata")) {
             window.ShowBundleManagement();
         }
         var bundlePath = Workspace.BundleManager.GetBundleFolder(bundle);
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Publish as loose files ..."))) {
+        if (ImGuiT.Button("Publish as loose files ...")) {
             PlatformUtils.ShowFolderDialog((outputPath) => {
                 WriteModinfo(outputPath, bundle, bundlePath);
                 if (!window.ApplyContentPatches(PatchOutputType.Publish, false, outputPath, bundle.Name)) {
@@ -55,7 +55,7 @@ public class ModPublisherWindow : IWindowHandler
             });
         }
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Publish as PAK ..."))) {
+        if (ImGuiT.Button("Publish as PAK ...")) {
             var srcFolder = Workspace.BundleManager.GetBundleFolder(Workspace.CurrentBundle);
             PlatformUtils.ShowSaveFileDialog((outputPath) => {
                 WriteModinfo(Path.GetDirectoryName(outputPath)!, bundle, bundlePath);
@@ -96,7 +96,7 @@ public class ModPublisherWindow : IWindowHandler
         if (bundle.HasFiles && ImGui.TreeNode(UiText.Label("Files"))) {
             foreach (var (localPath, resource) in bundle.ResourcesEntries) {
                 ImGui.PushID(localPath);
-                if (ImGui.Button(UiText.Label("Open"))) {
+                if (ImGuiT.Button("Open")) {
                     var fullPath = Workspace.BundleManager.ResolvePathToBundleFile(bundle, localPath);
                     if (!File.Exists(fullPath)) {
                         window.OpenFiles([resource.Target]);
@@ -107,7 +107,7 @@ public class ModPublisherWindow : IWindowHandler
                 ImGui.SameLine();
 
                 if (resource.Diff != null && (resource.Diff is JsonObject odiff && odiff.Count > 1)) {
-                    if (ImGui.Button(UiText.Label("Show diff"))) {
+                    if (ImGuiT.Button("Show diff")) {
                         window.AddSubwindow(new JsonViewer(resource.Diff, $"{localPath} => {resource.Target}"));
                     }
                     if (ImGui.IsItemHovered()) ImGui.SetItemTooltip(UiText.T("Partial patch generated at: ") + resource.DiffTime.ToString("O"));

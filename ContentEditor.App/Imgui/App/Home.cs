@@ -471,7 +471,7 @@ public class HomeWindow : IWindowHandler
         if (AppImguiHelpers.InputFilepath(Lang.Settings.ExePath.Text, ref gameExe, FileFilters.Executable)) {
             AppConfig.Instance.SetGameExecutablePath(game, gameExe);
         }
-        if (Directory.Exists(gamepath) && ImGui.Button(UiText.Label("Auto-Detect Executable path"))) {
+        if (Directory.Exists(gamepath) && ImGuiT.Button("Auto-Detect Executable path")) {
             AppConfig.Instance.SetGameExecutablePath(game, AppUtils.FindGameExecutable(gamepath, game.name) ?? gameExe);
         }
         ImGuiT.SeparatorText("Resources");
@@ -482,7 +482,7 @@ public class HomeWindow : IWindowHandler
             // ImGui.TextColored(Colors.Faded, "Last file extension cache update: " + Languages.FormatDate(ResourceRepository.RemoteInfo.FileExtensions.LastUpdatedAt));
         }
 
-        if (ImGui.Button(UiText.Label("Open Local Resource Folder"))) {
+        if (ImGuiT.Button("Open Local Resource Folder")) {
             FileSystemUtils.ShowFileInExplorer(ResourceRepository.LocalResourceRepositoryFolder);
         }
         ImGui.SameLine();
@@ -960,7 +960,7 @@ public class HomeWindow : IWindowHandler
         var releases = AppConfig.Settings.Changelogs.FindCurrentAndNewReleaseList();
         if (releases.Count == 0) {
             ImGuiT.TextFormatted($"No release data is currently available. You can manually check the repository for changes: {GithubApi.MainRepositoryUrl}");
-            if (ImGui.Button(UiText.Label("Open in browser"))) {
+            if (ImGuiT.Button("Open in browser")) {
                 FileSystemUtils.OpenURL(GithubApi.MainRepositoryUrl);
             }
             return;
@@ -1032,7 +1032,7 @@ public class HomeWindow : IWindowHandler
     private void ShowCommitLog()
     {
         ImGui.TextColored(Colors.Info, UiText.Utf8("The latest changes are always available in the debug builds.\nThese might not yet be fully tested and some features may be incomplete.\nA GitHub account is required to download."));
-        if (ImGui.Button(UiText.Label("View debug builds"))) {
+        if (ImGuiT.Button("View debug builds")) {
             FileSystemUtils.OpenURL("https://github.com/kagenocookie/REE-Content-Editor/actions");
         }
         ImGui.Separator();

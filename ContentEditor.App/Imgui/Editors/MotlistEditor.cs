@@ -99,7 +99,7 @@ public class MotlistEditor : FileEditor, IWorkspaceContainer, IObjectUIHandler
     protected override void DrawFileControls(WindowData data)
     {
         if (Handle.Resource is CommonMeshResource mesh) {
-            if (ImGui.Button(UiText.Label("Save As Motlist ..."))) {
+            if (ImGuiT.Button("Save As Motlist ...")) {
                 Workspace.Env.TryGetFileExtensionVersion("motlist", out var version);
                 var ext = ".motlist." + version;
                 PlatformUtils.ShowSaveFileDialog((path) => {
@@ -109,7 +109,7 @@ public class MotlistEditor : FileEditor, IWorkspaceContainer, IObjectUIHandler
             }
             if (Workspace.CurrentBundle != null) {
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.Label("Save Motlist To Bundle ..."))) {
+                if (ImGuiT.Button("Save Motlist To Bundle ...")) {
                     Workspace.Env.TryGetFileExtensionVersion("motlist", out var version);
                     var ext = ".motlist." + version;
                     ResourcePathPicker.ShowSaveToBundle(new MotListFileLoader(), new BaseFileResource<MotlistFile>(mesh.Motlist), Workspace, Path.ChangeExtension(Handle.Filename.ToString(), ext));
@@ -283,7 +283,7 @@ public class MotionCamListEditor : FileEditor, IWorkspaceContainer, IObjectUIHan
     protected override void DrawFileControls(WindowData data)
     {
         if (Handle.Resource is CommonMeshResource mesh) {
-            if (ImGui.Button(UiText.Label("Save As Motlist ..."))) {
+            if (ImGuiT.Button("Save As Motlist ...")) {
                 Workspace.Env.TryGetFileExtensionVersion("motlist", out var version);
                 var ext = ".motlist." + version;
                 PlatformUtils.ShowSaveFileDialog((path) => {
@@ -293,7 +293,7 @@ public class MotionCamListEditor : FileEditor, IWorkspaceContainer, IObjectUIHan
             }
             if (Workspace.CurrentBundle != null) {
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.Label("Save Motlist To Bundle ..."))) {
+                if (ImGuiT.Button("Save Motlist To Bundle ...")) {
                     Workspace.Env.TryGetFileExtensionVersion("motlist", out var version);
                     var ext = ".motlist." + version;
                     ResourcePathPicker.ShowSaveToBundle(new MotListFileLoader(), new BaseFileResource<MotlistFile>(mesh.Motlist), Workspace, Path.ChangeExtension(Handle.Filename.ToString(), ext));
@@ -553,7 +553,7 @@ public class TrackHandler : IObjectUIHandler
         if (instance == null) {
             ImGui.Text(context.label);
             ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Create"))) {
+            if (ImGuiT.Button("Create")) {
                 var editor = context.FindHandlerInParents<MotlistEditor>()?.File.Header.version.GetMotVersion()
                     ?? context.FindHandlerInParents<MotionCamListEditor>()?.File.Header.version.GetMotcamVersion().GetMotVersion();
                 if (editor == null) {

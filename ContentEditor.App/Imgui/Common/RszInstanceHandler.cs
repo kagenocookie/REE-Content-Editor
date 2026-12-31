@@ -235,7 +235,7 @@ public class RszClassnamePickerHandler(string? baseClass = null, string label = 
             ImguiHelpers.FilterableCombo(FixedString.Cached(label), classOptions, classValues, ref context.InputClassname!, ref context.ClassnameFilter);
             var classInput = context.InputClassname;
             if (!string.IsNullOrEmpty(classInput) ? classInput != instance?.RszClass.name : allowNull && instance != null) {
-                if (ImGui.Button(UiText.Label("Change"))) {
+                if (ImGuiT.Button("Change")) {
                     if (string.IsNullOrEmpty(classInput)) {
                         UndoRedo.RecordSet(context, (RszInstance?)null, mergeMode: UndoRedoMergeMode.NeverMerge);
                     } else {
@@ -255,7 +255,7 @@ public class RszClassnamePickerHandler(string? baseClass = null, string label = 
                     }
                 }
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.Label("Cancel"))) {
+                if (ImGuiT.Button("Cancel")) {
                     context.InputClassname = instance?.RszClass.name ?? string.Empty;
                 }
             }
@@ -339,7 +339,7 @@ public class SwappableRszInstanceHandler(string? baseClass = null, bool referenc
             ImguiHelpers.FilterableCombo(UiText.LabelUtf8("Class"), classOptions, classOptions, ref context.InputClassname!, ref context.ClassnameFilter);
             var classInput = context.InputClassname;
             if (!string.IsNullOrEmpty(classInput) && classInput != instance?.RszClass.name) {
-                if (ImGui.Button(UiText.Label("Change"))) {
+                if (ImGuiT.Button("Change")) {
                     var ws = context.GetWorkspace();
                     var cls = ws!.Env.RszParser.GetRSZClass(classInput);
                     if (cls == null) {
@@ -354,7 +354,7 @@ public class SwappableRszInstanceHandler(string? baseClass = null, bool referenc
                     }
                 }
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.LabelUtf8("Cancel"))) {
+                if (ImGuiT.Button("Cancel")) {
                     context.InputClassname = instance?.RszClass.name ?? "";
                 }
             }
@@ -407,7 +407,7 @@ public class InstancePickerHandler<T>(bool allowNull, Func<UIContext, bool, IEnu
         var spacing = ImGui.GetStyle().ItemSpacing.X;
         var restW = ImGui.CalcItemWidth();
         if (allowNull && instance != null) {
-            if (ImGui.Button(UiText.Label("Remove"))) {
+            if (ImGuiT.Button("Remove")) {
                 UndoRedo.RecordSet(context, default(T), mergeMode: UndoRedoMergeMode.NeverMerge);
             }
             ImGui.SameLine();
@@ -470,7 +470,7 @@ public class NestedRszInstanceHandler : IObjectUIHandler
 
             ImGui.SameLine();
             ImGui.PushID(context.label);
-            if (ImGui.Button(UiText.Label("Create"))) {
+            if (ImGuiT.Button("Create")) {
                 var cls = ws.Env.RszParser.GetRSZClass(classname);
                 if (cls == null) {
                     Logger.Error("Class not found");
@@ -952,7 +952,7 @@ public class UserDataReferenceHandler : IObjectUIHandler
                 var rsz = context.FindHandlerInParents<IRSZFileEditor>()?.GetRSZFile();
                 if (file == null || rsz == null) {
                     ImGuiT.TextColored(Colors.Error, "Invalid or missing embedded UserData instance");
-                    if (ImGui.Button(UiText.Label("Create"))) {
+                    if (ImGuiT.Button("Create")) {
                         infoEmbedded.ChangeClass(ws.Env.RszParser, ws.Env.RszFileOption, instance.RszClass, $"assets:/UserData/{instance.RszClass.ShortName}_{System.Random.Shared.Next()}.user.json", rsz);
                         context.parent?.ClearChildren();
                     }
@@ -976,7 +976,7 @@ public class UserDataReferenceHandler : IObjectUIHandler
         if (context.children.Count == 0 || context.GetChild<UserDataFileEditor>() == null) {
             ImGuiT.TextColored(Colors.Error, "Failed to load or find UserData reference");
             ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Try again"))) {
+            if (ImGuiT.Button("Try again")) {
                 context.StateBool = false;
             }
         }

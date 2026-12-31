@@ -30,7 +30,7 @@ public abstract class DictionaryListImguiHandler<TKey, TItem, TListType> : IObje
         if (list == null) {
             ImGui.Text(context.label + UiText.T(": NULL"));
             ImGui.SameLine();
-            if (!ImGui.Button(UiText.Label("Create"))) {
+            if (!ImGuiT.Button("Create")) {
                 return;
             }
             context.Set(list = new TListType());
@@ -92,7 +92,7 @@ public abstract class DictionaryListImguiHandler<TKey, TItem, TListType> : IObje
                 }
                 child.ShowUI();
                 ImGui.SameLine();
-                if (ImGui.Button(UiText.Label("Create"))) {
+                if (ImGuiT.Button("Create")) {
                     var newItem = CreateItem(context, child.Get<TKey>());
                     if (newItem != null) list[i] = newItem;
                     context.children[ctxIndex] = null!;

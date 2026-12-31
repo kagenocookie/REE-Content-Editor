@@ -63,7 +63,7 @@ public class GpucEditMode : EditModeHandler
         filePicker.ShowUI();
 
         if (Target is GpuCloth component && !string.IsNullOrEmpty(component.Resource)) {
-            if (ImGui.Button(UiText.Label("Use Stored Chain File")) || string.IsNullOrEmpty(filePath)) {
+            if (ImGuiT.Button("Use Stored Chain File") || string.IsNullOrEmpty(filePath)) {
                 AppConfig.Settings.RecentCloth.AddRecent(Scene.Workspace.Game, filePath);
                 filePath = component.Resource;
             }

@@ -41,7 +41,7 @@ public class TextViewer : IWindowHandler
         ImGui.SetNextItemWidth(ImGui.GetWindowSize().X - ImGui.GetStyle().WindowPadding.X * 2);
         var height = Math.Max(ImGui.GetWindowSize().Y - ImGui.GetStyle().WindowPadding.Y - ImGui.GetCursorPosY(), 100);
         if (!ReadOnly) {
-            if (ImGui.Button(UiText.Label("Save as ..."))) {
+            if (ImGuiT.Button("Save as ...")) {
                 PlatformUtils.ShowSaveFileDialog((path) => {
                     File.WriteAllText(path, Text);
                 });

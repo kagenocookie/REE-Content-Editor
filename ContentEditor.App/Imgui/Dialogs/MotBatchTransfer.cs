@@ -111,12 +111,12 @@ internal partial class MotBatchTransfer(ContentWorkspace workspace, MotlistFileB
 
     protected override bool Show()
     {
-        if (ImGui.Button(UiText.Label("Reset mapping")) || firstShow) {
+        if (ImGuiT.Button("Reset mapping") || firstShow) {
             ResetMapping();
             firstShow = false;
         }
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Confirm transfer"))) {
+        if (ImGuiT.Button("Confirm transfer")) {
             Transfer();
             return true;
         }

@@ -84,7 +84,7 @@ public class MotFsm2FileEditor : FileEditor, IWorkspaceContainer, IObjectUIHandl
         ImGui.SameLine();
         ImguiHelpers.VerticalSeparator();
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Translate names"))) {
+        if (ImGuiT.Button("Translate names")) {
             var bhvt = File.BhvtFile;
             var lang = AppConfig.Instance.Language;
             foreach (var node in bhvt.Nodes) {
@@ -239,7 +239,7 @@ public class BHVTNodeEditor : IObjectUIHandler
         if (node == null) {
             ImGui.Text(context.label + UiText.T(": null"));
             ImGui.SameLine();
-            if (ImGui.Button(UiText.Label("Create"))) {
+            if (ImGuiT.Button("Create")) {
                 UndoRedo.RecordSet(context, WindowHandlerFactory.Instantiate(context, typeof(BHVTNode)));
             }
             return;
@@ -510,7 +510,7 @@ public class TransitionDataEditor : LazyPlainObjectHandler
         if (ImguiHelpers.TreeNodeSuffix(context.label, instance.ToString() ?? string.Empty)) {
             _instancePicker.OnIMGUI(context);
             var root = context.FindHandlerInParents<MotFsm2FileEditor>()?.File;
-            if (ImGui.Button(UiText.Label("Create new transition data"))) {
+            if (ImGuiT.Button("Create new transition data")) {
                 var stateCtx = context.FindParentContextByValue<NState>();
                 var state = stateCtx?.Get<NState>();
                 if (root == null || state == null) {

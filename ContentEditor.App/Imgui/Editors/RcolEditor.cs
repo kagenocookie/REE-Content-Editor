@@ -66,7 +66,7 @@ public class RcolEditor : FileEditor, IWorkspaceContainer, IObjectUIHandler, IIn
         ImGui.SameLine();
         ImguiHelpers.VerticalSeparator();
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Translate names"))) {
+        if (ImGuiT.Button("Translate names")) {
             var lang = AppConfig.Instance.Language;
             foreach (var set in File.RequestSets) {
                 TranslationService.QueueTranslation(set.Info.Name, lang, (s, translated) => {

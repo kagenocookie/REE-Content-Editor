@@ -36,7 +36,7 @@ public class NavmeshBakerUI(Scene baseScene, FileHandle mapFileHandle, UIContext
     {
         ImGui.Text(UiText.T("Base scene: ") + BaseScene.ResourcePath);
         ImGui.Text(UiText.T("Map file: ") + File.Filepath);
-        if (ImGui.Button(UiText.Label("Open Map File"))) {
+        if (ImGuiT.Button("Open Map File")) {
             EditorWindow.CurrentWindow?.AddFileEditor(File);
         }
         ImGui.SameLine();
@@ -46,7 +46,7 @@ public class NavmeshBakerUI(Scene baseScene, FileHandle mapFileHandle, UIContext
         if (ImGui.BeginPopup("NavmeshBakeHelp")) {
             ImGuiT.Text("The Collision Filters list can be used to adjust which colliders get autoselected on their collision filter setting.");
             ImGuiT.Text("\"Reset selection\" will reset the selected colliders list based on the allowed collision filters");
-            if (ImGui.Button(UiText.Label("Parameters Online Reference"))) {
+            if (ImGuiT.Button("Parameters Online Reference")) {
                 FileSystemUtils.OpenURL("https://deepwiki.com/recastnavigation/recastnavigation/2-recast:-navigation-mesh-generation#configuration-parameters");
             }
             ImGui.EndPopup();
@@ -55,7 +55,7 @@ public class NavmeshBakerUI(Scene baseScene, FileHandle mapFileHandle, UIContext
             Context.AddChild<NavmeshBakerUI, NavmeshBuildParams>("Bake Parameters", this, getter: ui => ui!.config, setter: (ui, v) => ui.config = v ?? new()).AddDefaultHandler();
         }
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Refresh Scene List"))) {
+        if (ImGuiT.Button("Refresh Scene List")) {
             sceneList.Clear();
         }
         if (sceneList.Count == 0) {
@@ -120,7 +120,7 @@ public class NavmeshBakerUI(Scene baseScene, FileHandle mapFileHandle, UIContext
 
         ImGui.Separator();
 
-        if (ImGui.Button(UiText.Label("Reset selection")) || forceReset) {
+        if (ImGuiT.Button("Reset selection") || forceReset) {
             forceReset = false;
             selectedColliders.Clear();
             foreach (var collider in sceneColliders) {
@@ -133,7 +133,7 @@ public class NavmeshBakerUI(Scene baseScene, FileHandle mapFileHandle, UIContext
 
         ImGui.SameLine();
 
-        if (ImGui.Button(UiText.Label("Bake"))) {
+        if (ImGuiT.Button("Bake")) {
             List<IInputGeomProvider> geoList = new();
             // TODO might need more IInputGeomProviders that can handle other resources (.mesh, RSZ collider shapes, .coco, .hf, .chf, ...)
             foreach (var coll in selectedColliders) {
@@ -198,7 +198,7 @@ public class NavmeshBakerUI(Scene baseScene, FileHandle mapFileHandle, UIContext
             toggleVisible = true;
         }
         ImGui.SameLine();
-        if (ImGui.Button(UiText.Label("Clear selection"))) {
+        if (ImGuiT.Button("Clear selection")) {
             selectedItems.Clear();
         }
         var toggleTargetState = (bool?)null;
