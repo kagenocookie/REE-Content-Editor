@@ -14,6 +14,18 @@ public static partial class Lang
         public static readonly FixedString UnsavedChangesCloseAll = "Some files have unsaved changes. If you continue, all changes will be lost.\nYou can reopen the files through the File menu";
         public static readonly InterpolatedString<string> UnsavedChangesText_SingleFile = "The file {0} has unsaved changes.\nAre you sure you wish to close it?";
 
+        public static readonly InterpolatedString<int> LogCount_All = $"{AppIcons.SI_Log} {{0}}";
+        public static readonly InterpolatedString<int> LogCount_Debug = $"{AppIcons.SI_LogDebug} {{0}}";
+        public static readonly InterpolatedString<int> LogCount_Info = $"{AppIcons.SI_GenericInfo} {{0}}";
+        public static readonly InterpolatedString<int> LogCount_Warning = $"{AppIcons.SI_GenericWarning} {{0}}";
+        public static readonly InterpolatedString<int> LogCount_Error = $"{AppIcons.SI_GenericError} {{0}}";
+
+        public static readonly FixedString Log_All = $"All messages";
+        public static readonly FixedString Log_Debug = $"Debug";
+        public static readonly FixedString Log_Info = $"Info";
+        public static readonly FixedString Log_Warning = $"Warning";
+        public static readonly FixedString Log_Error = $"Error";
+
         public static readonly FixedString Classname = "Object Classname";
         public static readonly FixedString PreviewFile = "Preview File";
         public static readonly FixedString OpenInNewWindow = "Open in New Window";
